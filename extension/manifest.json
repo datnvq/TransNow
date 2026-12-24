@@ -35,6 +35,7 @@
         "sites/youtube/adapter.js",
         "core/tracks.js",
         "core/sentences.js",
+        "core/words.js",
         "core/schedule.js",
         "core/session.js",
         "core/audio.js",
