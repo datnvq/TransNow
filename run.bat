@@ -11,7 +11,7 @@ if not exist "%PY%" (
     echo Cài bằng lệnh: winget install Python.Python.3.13
     goto stop
   )
-  echo Lần đầu: tải về, chiếm khoảng 800 MB thư viện và 600 MB giọng đọc.
+  echo Lần đầu: tải về, chiếm khoảng 800 MB thư viện và 600 MB giọng đọc, 6 GB phần dịch.
   python -m venv .venv
   if errorlevel 1 goto failed
 )
@@ -23,6 +23,8 @@ if errorlevel 1 (
   if errorlevel 1 goto failed
   copy /y requirements.txt .venv\installed.txt >nul
 )
+
+"%PY%" -m server.install
 
 "%PY%" -m server
 if errorlevel 1 goto stop

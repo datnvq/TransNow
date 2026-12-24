@@ -8,14 +8,21 @@ MS_PER_CHAR = 46.2  # VieNeu, đo ngày 24/12/2026
 SPEED_UP = 1.3
 MAX_TEXT = 600
 
+SPOKEN = (
+    "Write what a Vietnamese speaker would actually say aloud, not a word-for-word rendering. "
+    "Translate idioms and set phrases by their meaning, never literally. "
+    "Reorder or rephrase freely and leave out filler words, but keep every fact.\n"
+)
 STYLES = {
-    "course": (
+    "course": SPOKEN + (
         "Style: educational video. Translate faithfully and clearly. "
-        "Keep technical terms in English (for example API, request, server, cache, database)."
+        "Always leave technical terms in English, exactly as in the subtitle "
+        "(for example API, request, response, server, database, query, connection pool, cache, debug)."
     ),
-    "casual": (
-        "Style: movie dialogue. Use short, natural spoken Vietnamese, "
-        "with pronouns that fit the speakers and stay consistent."
+    "casual": SPOKEN + (
+        "Style: movie dialogue. Short, natural, emotional lines, as in a Vietnamese dubbed film. "
+        "Work out who is speaking to whom, pick one fitting pair of pronouns "
+        "(such as anh/em, ba/con, tôi/anh) for each pair of speakers, and keep it in every line."
     ),
 }
 AUTO = (
@@ -63,9 +70,17 @@ def read(reply: str, sentences: list[dict]) -> dict[int, str]:
     out = {}
     for s in sentences:
         text = data.get(str(s["id"]))
-        if isinstance(text, str) and _usable(text := " ".join(text.split()), s["text"]):
+        if isinstance(text, str) and _usable(text := _clean(text), s["text"]):
             out[s["id"]] = text
     return out
+
+
+def _clean(text: str) -> str:
+    """Mô hình đôi khi thêm dấu thừa ở đầu câu, hoặc bọc cả câu trong ngoặc kép."""
+    text = " ".join(text.split()).lstrip(":-–— ")
+    if len(text) > 1 and text[0] + text[-1] in ('""', "“”") and not re.search('["“”]', text[1:-1]):
+        text = text[1:-1].strip()
+    return text
 
 
 def _usable(text: str, source: str) -> bool:

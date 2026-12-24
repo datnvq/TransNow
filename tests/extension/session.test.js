@@ -28,7 +28,7 @@ function setup({ lines = { V1: linesOf('A'), V2: linesOf('B') }, tracks = [VI] }
     translate: async (request) => {
       h.batches.push(request);
       if (h.offline) throw new Error('offline');
-      if (h.translator !== 'ready') throw new Error(h.translator === 'reject' ? 'rejected' : 'unavailable');
+      if (h.translator !== 'ready') throw new Error({ reject: 'rejected', stale: 'unknown' }[h.translator] ?? 'unavailable');
       if (h.holdBatch) await new Promise((r) => h.heldBatches.push(r));
       const bad = request.sentences.filter((s) => h.untranslatable.has(s.text)).map((s) => s.id);
       return { translations: request.sentences.filter((s) => !bad.includes(s.id)).map((s) => ({ id: s.id, text: `${request.style === 'casual' ? 'vui ' : 'dich '}${s.text}` })), failed: bad };
@@ -450,4 +450,10 @@ test('phụ đề chỉ có chú thích âm thanh thì nói rõ', async () => {
     assert.deepEqual([h.last().kind, h.last().text], ['error', 'Phụ đề của video này không có lời nói.']);
     assert.equal(h.batches.length, 0);
   }
+});
+
+test('phần nền của tiện ích còn là bản cũ: báo cách tải lại, không kẹt ở đang nạp', async () => {
+  const h = english(); h.translator = 'stale'; h.session.start();
+  await h.run(3000);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Tiện ích vừa được cập nhật. Hãy bấm nút tải lại của TransNow trong edge://extensions, rồi tải lại trang.']);
 });

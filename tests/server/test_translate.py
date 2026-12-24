@@ -101,8 +101,8 @@ def test_prompt_follows_style_and_kind(make):
     ask(style="casual")
     ask(kind="auto", track="a.en", before=["Trước đó."])
     course, casual, auto = rt.prompts
-    assert "technical terms in English" in course and "technical terms in English" not in casual
-    assert "spoken" in casual
+    assert "technical terms in English" in course and "technical terms" not in casual
+    assert "Vietnamese dubbed film" in casual and "Vietnamese dubbed film" not in course
     assert "speech recognition" in auto and "speech recognition" not in course
     assert "Trước đó." in auto
     assert json.loads(course.rsplit("\n\n", 1)[1]) == {"5": {"en": "How are you today?", "max": 84}}
@@ -200,3 +200,13 @@ def test_status_answers_while_translating(make, headers):
     worker.join()
     assert took < 0.2
     assert status["translator"] == {"state": "ready", "message": ""}
+
+
+@pytest.mark.parametrize("raw", [": Chào bạn", "- Chào bạn", "\u201cChào bạn\u201d", '"Chào bạn"'])
+def test_stray_marks_around_a_translation_are_removed(make, raw):
+    assert make(FakeRuntime(lambda s: {k: raw for k in s}))()["translations"][0]["text"] == "Chào bạn"
+
+
+def test_quotes_inside_a_translation_stay(make):
+    text = 'Họ hỏi: "Có nhớ không?"'
+    assert make(FakeRuntime(lambda s: {k: text for k in s}))()["translations"][0]["text"] == text

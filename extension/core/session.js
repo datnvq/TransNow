@@ -23,6 +23,7 @@
     ad: 'Đang có quảng cáo',
     reading: 'Đang đọc',
     translating: 'Đang dịch trên máy',
+    staleExtension: 'Tiện ích vừa được cập nhật. Hãy bấm nút tải lại của TransNow trong edge://extensions, rồi tải lại trang.',
     translatorLoading: 'Đang nạp mô hình dịch',
   };
 
@@ -39,6 +40,7 @@
     let source = null; // {track, kind} khi phải dịch; null khi phụ đề đã là tiếng Việt
     let failed = new Set(); // câu không dịch được
     let clipTurn = 0; // tăng khi mọi âm thanh đã xin không còn dùng được
+    let stale = false; // phần nền của tiện ích là bản cũ, chưa biết dịch
     let batching = false; let translateAt = 0; let style = null;
     let styleTurn = 0; // tăng khi đổi kiểu dịch: lô của kiểu cũ bị bỏ
     let last = null; // {time, nowMs, moving, rate} của nhịp trước, để nhận ra tua
@@ -164,12 +166,14 @@
       batching = true;
       api.translate({ site: adapter.site, video: videoId, ...source, style, ...batch }).then((reply) => {
         if (!current()) return;
+        stale = false;
         for (const { id, text } of reply.translations) sentences[id].text = text;
         giveUp(reply.failed);
         if (server?.translator) server = { ...server, translator: { state: 'ready', message: '' } };
       }, (error) => {
         if (!current()) return;
         if (error.message === 'offline') serverLost();
+        else if (error.message === 'unknown') { stale = true; translateAt = clock.now() + TRANSLATE_RETRY_MS; }
         else if (error.message === 'rejected') giveUp(batch.sentences.map((s) => s.id));
         else {
           translateAt = clock.now() + TRANSLATE_RETRY_MS;
@@ -285,6 +289,7 @@
       const ahead = { aheadSec: aheadSec(nowMs, rate), sentence: playing };
       if (!source) return report('reading', TEXT.reading, ahead);
 
+      if (stale) return report('error', TEXT.staleExtension);
       const { state, message } = server.translator ?? {};
       if (!playing && !ahead.aheadSec && batchWaiting(nowMs, rate) && state !== 'ready') {
         const broken = state === 'missing' || state === 'error';
