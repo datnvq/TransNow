@@ -29,6 +29,11 @@ async function handle(message) {
       const bytes = new Uint8Array(await response.arrayBuffer());
       return { ok: true, wavBase64: toBase64(bytes), engine: response.headers.get('x-tn-engine') };
     }
+    if (message.type === 'translate') {
+      const response = await post('/translate', message.request);
+      if (!response.ok) return { ok: false, error: response.status === 503 ? 'unavailable' : 'rejected' };
+      return { ok: true, ...(await response.json()) };
+    }
   } catch {
     return { ok: false, error: 'offline' };
   }

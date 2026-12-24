@@ -49,7 +49,7 @@ test('tải track rồi trả CC đang tắt về tắt', async () => {
   await pass(300);
   const r = outcome(adapter.loadTrack(vi));
   await pass(1000);
-  assert.deepEqual(r.value, [{ startMs: 1000, endMs: 2000, text: 'V1-vi' }]);
+  assert.deepEqual(r.value.lines, [{ startMs: 1000, endMs: 2000, text: 'V1-vi' }]);
   assert.equal(player.ccOn, false);
 });
 
@@ -73,7 +73,7 @@ test('nhận phụ đề đã bắt trước khi bấm Bật', async () => {
   await pass(300);
   const r = outcome(adapter.loadTrack(vi));
   await pass(300);
-  assert.equal(r.value[0].text, 'có sẵn');
+  assert.equal(r.value.lines[0].text, 'có sẵn');
   assert.deepEqual(player.selections, []);
 });
 
@@ -90,7 +90,7 @@ test('bỏ phụ đề của video khác, có tlang, sai ngôn ngữ hoặc rỗ
   assert.equal(r.state, 'pending');
   request('V1', 'vi', body('đúng'));
   await pass(300);
-  assert.equal(r.value[0].text, 'đúng');
+  assert.equal(r.value.lines[0].text, 'đúng');
 });
 
 test('phụ đề tải hai lần chỉ trả về một kết quả', async () => {
@@ -100,7 +100,7 @@ test('phụ đề tải hai lần chỉ trả về một kết quả', async () 
   request('V1', 'vi', body('một'));
   request('V1', 'vi', body('một'));
   await pass(500);
-  assert.equal(r.value.length, 1);
+  assert.equal(r.value.lines.length, 1);
 });
 
 test('hết 8 giây thì báo timeout và trả CC về như cũ', async () => {
@@ -160,7 +160,7 @@ test('hết giờ của lần lấy phụ đề cũ không hủy lần mới', a
   const r = outcome(adapter.loadTrack(vi)); await pass(4000);
   request('V2', 'vi', body('mới')); await pass(500);
   assert.equal(r.state, 'done');
-  assert.equal(r.value[0].text, 'mới');
+  assert.equal(r.value.lines[0].text, 'mới');
 });
 
 test('CC đang bật mà không rõ track thì không bị tắt', async () => {
@@ -169,4 +169,15 @@ test('CC đang bật mà không rõ track thì không bị tắt', async () => {
   await pass(300);
   outcome(adapter.loadTrack(vi)); await pass(1000);
   assert.equal(player.ccOn, true);
+});
+
+test('sub tự động trả về mốc từng từ, sub tay thì không', async () => {
+  const { adapter, vi, request } = setup({ answer: false, tracks: [['vi', ''], ['en', 'asr']] });
+  request('V1', 'vi', body('tay')); request('V1', 'en', body('auto words'), '&kind=asr');
+  await pass(300);
+  const manual = outcome(adapter.loadTrack(vi)); await pass(300);
+  assert.equal(manual.value.words, null);
+  const auto = outcome(adapter.loadTrack({ id: 'a.en', lang: 'en', kind: 'auto' })); await pass(300);
+  assert.deepEqual(auto.value.words, [{ startMs: 1000, text: 'auto words' }]);
+  assert.deepEqual([adapter.site, adapter.defaultStyle], ['youtube', 'course']);
 });

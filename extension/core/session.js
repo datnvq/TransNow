@@ -8,6 +8,7 @@
   const TRIES_PER_SENTENCE = 2;
   const BAD_SENTENCES = 3; // số câu hỏng liên tiếp thì coi là giọng hỏng hẳn
   const CAPTION_RETRY_MS = 10000;
+  const TRANSLATE_RETRY_MS = 2000;
   const MAX_CLIPS = 40;
 
   const TEXT = {
@@ -15,11 +16,13 @@
     voiceLoading: 'Đang nạp giọng đọc',
     voiceBroken: 'Giọng đọc bị lỗi. Hãy đóng run.bat rồi mở lại.',
     captionLoading: 'Đang lấy phụ đề',
-    noCaption: 'Video này chưa có phụ đề tiếng Việt.',
+    noCaption: 'Video này không có phụ đề Việt hoặc Anh.',
     captionFailed: 'Chưa lấy được phụ đề. Hãy bật CC trên video.',
     noVideo: 'Mở một video để nghe thuyết minh.',
     ad: 'Đang có quảng cáo',
     reading: 'Đang đọc',
+    translating: 'Đang dịch trên máy',
+    translatorLoading: 'Đang nạp mô hình dịch',
   };
 
   TN.createSession = ({ adapter, api, output, settings, onStatus, clock }) => {
@@ -32,11 +35,16 @@
     let voiceDoubt = false; // vừa có câu không đọc được: hỏi lại chương trình trước khi xin tiếp
     let tries = new Map(); let badSentences = 0;
     let clipVoice = null;
+    let source = null; // {track, kind} khi phải dịch; null khi phụ đề đã là tiếng Việt
+    let failed = new Set(); // câu không dịch được
+    let clipTurn = 0; // tăng khi mọi âm thanh đã xin không còn dùng được
+    let batching = false; let translateAt = 0; let style = null;
+    let styleTurn = 0; // tăng khi đổi kiểu dịch: lô của kiểu cũ bị bỏ
     let last = null; // {time, nowMs, moving, rate} của nhịp trước, để nhận ra tua
     let lastStatus = '';
 
     const report = (kind, text, extra = {}) => {
-      const status = { kind, text, aheadSec: 0, sentence: null, voices: server?.voices ?? [], notice: server?.message ?? '', ...extra };
+      const status = { kind, text, aheadSec: 0, sentence: null, translating: source !== null, voices: server?.voices ?? [], notice: server?.message ?? '', ...extra };
       const key = JSON.stringify(status);
       if (key !== lastStatus) { lastStatus = key; onStatus(status); }
     };
@@ -65,6 +73,10 @@
       captionRetryAt = 0;
       loadingTrack = false;
       requesting = false;
+      source = null;
+      failed = new Set();
+      batching = false;
+      translateAt = 0;
       last = null;
     };
 
@@ -106,14 +118,17 @@
     const loadCaptions = (tracks) => {
       if (sentences || loadingTrack || !tracks || clock.now() < captionRetryAt) return;
       const track = TN.pickTrack(tracks);
-      if (!track || !TN.isLang(track, 'vi')) { captionProblem = TEXT.noCaption; return; }
+      if (!track) { captionProblem = TEXT.noCaption; return; }
       const turn = videoTurn;
       loadingTrack = true;
-      adapter.loadTrack(track).then((lines) => {
+      adapter.loadTrack(track).then(({ lines, words }) => {
         if (turn !== videoTurn) return;
         loadingTrack = false;
         captionProblem = null;
-        sentences = TN.buildSentences(lines);
+        sentences = words ? TN.buildSentencesFromWords(words) : TN.buildSentences(lines);
+        if (TN.isLang(track, 'vi')) return;
+        source = { track: track.id, kind: words || TN.looksUnpunctuated(lines) ? 'auto' : 'manual' };
+        sentences = sentences.map((s) => ({ ...s, source: s.text, text: null }));
       }, () => {
         if (turn !== videoTurn) return;
         loadingTrack = false;
@@ -122,8 +137,49 @@
       });
     };
 
+    const styleNow = () => settings.styles?.[adapter.site] ?? adapter.defaultStyle;
+
+    const noticeStyle = () => {
+      if (style === styleNow()) return;
+      style = styleNow();
+      styleTurn++;
+      batching = false;
+      failed = new Set();
+      dropClips();
+      requesting = false;
+      clipTurn++;
+      for (const s of sentences) if (s !== playing) s.text = null;
+    };
+
+    const translateNext = (nowMs, rate) => {
+      noticeStyle();
+      if (batching || clock.now() < translateAt) return;
+      const batch = TN.nextBatch({ nowMs, rate, sentences, failed });
+      if (!batch) return;
+      const turn = videoTurn; const turnOfStyle = styleTurn;
+      const current = () => turn === videoTurn && turnOfStyle === styleTurn;
+      const giveUp = (ids) => ids.forEach((id) => { failed.add(id); done.add(id); });
+      batching = true;
+      api.translate({ site: adapter.site, video: videoId, ...source, style, ...batch }).then((reply) => {
+        if (!current()) return;
+        for (const { id, text } of reply.translations) sentences[id].text = text;
+        giveUp(reply.failed);
+        if (server?.translator) server = { ...server, translator: { state: 'ready', message: '' } };
+      }, (error) => {
+        if (!current()) return;
+        if (error.message === 'offline') serverLost();
+        else if (error.message === 'rejected') giveUp(batch.sentences.map((s) => s.id));
+        else {
+          translateAt = clock.now() + TRANSLATE_RETRY_MS;
+          serverRetryAt = 0; // hỏi ngay xem đang nạp hay đã hỏng
+        }
+      }).then(() => { if (current()) batching = false; });
+    };
+
+    const batchWaiting = (nowMs, rate) => TN.nextBatch({ nowMs, rate, sentences, failed }) !== null;
+
     const upcoming = (nowMs, rate) => sentences
-      .filter((s) => !done.has(s.id) && nowMs - s.startMs <= TN.MAX_LATE_MS * rate)
+      .filter((s) => s.text !== null && !done.has(s.id) && nowMs - s.startMs <= TN.MAX_LATE_MS * rate)
       .slice(0, AHEAD);
 
     const prepareNext = (nowMs, rate) => {
@@ -131,17 +187,18 @@
       if (requesting || voiceDoubt) return;
       const target = upcoming(nowMs, rate).find((s) => !clips.has(s.id));
       if (!target) return;
-      const turn = videoTurn; const voice = settings.voice;
+      const turn = videoTurn; const voice = settings.voice; const turnOfClip = clipTurn;
+      const current = () => turn === videoTurn && turnOfClip === clipTurn;
       requesting = true;
       api.speak(target.text, voice).then((r) => { badSentences = 0; return output.prepare(r.wavBase64); }).then((clip) => {
-        if (turn === videoTurn && voice === settings.voice) clips.set(target.id, clip);
+        if (current() && voice === settings.voice) clips.set(target.id, clip);
         else output.discard(clip.clip);
       }, (error) => {
-        if (turn !== videoTurn) return;
+        if (!current()) return;
         if (error.message === 'offline') serverLost();
         else if (error.message === 'unavailable') voiceFailed(target.id);
         else done.add(target.id);
-      }).then(() => { if (turn === videoTurn) requesting = false; });
+      }).then(() => { if (current()) requesting = false; });
       forgetFarClips(nowMs);
     };
 
@@ -174,19 +231,19 @@
       last = { time: clock.now(), nowMs, moving: !video.paused && video.readyState >= 3, rate: video.playbackRate };
       if (!jumped) return;
       silence();
-      done = new Set();
+      done = new Set(failed);
     };
 
     // Giờ video không tin được quanh quảng cáo, nên câu ở phía trước không thể coi là đã đọc.
     const forgetAhead = (nowMs) => {
-      done = new Set([...done].filter((id) => sentences[id].startMs <= nowMs));
+      done = new Set([...done].filter((id) => failed.has(id) || sentences[id].startMs <= nowMs));
     };
 
     const aheadSec = (nowMs, rate) => {
       let end = nowMs;
       for (const s of sentences) {
         if (s.endMs <= nowMs || nowMs - s.startMs > TN.MAX_LATE_MS * rate) continue; // đã qua hoặc sẽ bị bỏ
-        if (!clips.has(s.id) && !done.has(s.id)) break;
+        if (!done.has(s.id) && !(source ? s.text !== null : clips.has(s.id))) break;
         end = s.endMs;
       }
       return Math.round((end - nowMs) / 1000);
@@ -220,9 +277,18 @@
       }
       if (!sentences || !server) return report('loading', TEXT.captionLoading);
 
+      if (source) translateNext(nowMs, rate);
       prepareNext(nowMs, rate);
       if (moving && !playing) speakDue(nowMs, rate);
-      return report('reading', TEXT.reading, { aheadSec: aheadSec(nowMs, rate), sentence: playing });
+      const ahead = { aheadSec: aheadSec(nowMs, rate), sentence: playing };
+      if (!source) return report('reading', TEXT.reading, ahead);
+
+      const { state, message } = server.translator ?? {};
+      if (!playing && !ahead.aheadSec && batchWaiting(nowMs, rate) && state !== 'ready') {
+        const broken = state === 'missing' || state === 'error';
+        return broken ? report('error', message) : report('loading', TEXT.translatorLoading);
+      }
+      return report('reading', TEXT.translating, ahead);
     };
 
     return {
@@ -234,6 +300,7 @@
         serverRetryAt = 0;
         voiceDoubt = false;
         badSentences = 0;
+        style = null;
         lastStatus = '';
         timer = clock.setInterval(tick, TICK_MS);
       },

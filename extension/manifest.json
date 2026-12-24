@@ -37,6 +37,7 @@
         "core/sentences.js",
         "core/words.js",
         "core/schedule.js",
+        "core/batches.js",
         "core/session.js",
         "core/audio.js",
         "core/settings.js",

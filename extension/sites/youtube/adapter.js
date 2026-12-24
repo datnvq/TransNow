@@ -26,6 +26,8 @@
     };
 
     return {
+      site: 'youtube',
+      defaultStyle: 'course',
       video: () => win.document.querySelector('#movie_player video'),
       mountPoint: () => win.document.getElementById('movie_player'),
       state: () => current,
@@ -50,7 +52,7 @@
           const onCaption = (forVideo, trackId, body) => {
             if (forVideo !== videoId || trackId !== track.id) return;
             const lines = TN.parseJson3(body);
-            if (lines.length) finish(resolve, lines);
+            if (lines.length) finish(resolve, { lines, words: track.kind === 'auto' ? TN.parseJson3Words(body) : null });
           };
           timer = win.setTimeout(() => finish(reject, new Error('timeout')), TIMEOUT_MS);
           waiting.add(onCaption);

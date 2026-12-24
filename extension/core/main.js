@@ -8,6 +8,7 @@
   const api = {
     status: async () => (await ask({ type: 'status' })).status,
     speak: (text, voice) => ask({ type: 'speak', text, voice }),
+    translate: (request) => ask({ type: 'translate', request }),
   };
 
   const adapter = TN.createAdapter(window);

@@ -17,3 +17,14 @@ test('âm thanh về trang dạng base64', async () => {
   const reply = await speakWith(() => new Response('RIFF', { headers: { 'x-tn-engine': 'vieneu' } }));
   assert.deepEqual(reply, { ok: true, wavBase64: 'UklGRg==', engine: 'vieneu' });
 });
+
+test('dịch: chuyển nguyên yêu cầu, phân biệt các lỗi', async () => {
+  const request = { site: 'web', sentences: [{ id: 1, text: 'a', ms: 5 }] };
+  let sent;
+  const translate = (response) => { globalThis.fetch = async (url, options) => { sent = [url, JSON.parse(options.body)]; return response(); }; return ask({ type: 'translate', request }); };
+  const good = { translations: [{ id: 1, text: 'b' }], failed: [] };
+  assert.deepEqual(await translate(() => Response.json(good)), { ok: true, ...good });
+  assert.deepEqual(sent, ['http://127.0.0.1:8765/translate', request]);
+  assert.deepEqual(await translate(() => new Response('', { status: 503 })), { ok: false, error: 'unavailable' });
+  assert.deepEqual(await translate(() => new Response('', { status: 400 })), { ok: false, error: 'rejected' });
+});

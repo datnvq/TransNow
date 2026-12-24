@@ -1,0 +1,28 @@
+(() => {
+  const TN = (globalThis.TN ??= {});
+  const AHEAD_MS = 60000;
+  const LOW_MS = 30000; // còn ít hơn thế này thì dịch tiếp, không đợi đủ lô
+  const URGENT_MS = 15000;
+  const FULL = 10;
+  const QUICK = 3; // lô nhỏ khi sắp hết, để sớm có tiếng
+  const BEFORE = 3;
+
+  // Lô câu cần dịch kế tiếp, tính từ chỗ đang xem. Mọi khoảng là thời gian xem thật.
+  TN.nextBatch = ({ nowMs, rate, sentences, failed }) => {
+    const pending = sentences.filter((s) => s.text === null && !failed.has(s.id)
+      && nowMs - s.startMs <= TN.MAX_LATE_MS * rate
+      && s.startMs <= nowMs + AHEAD_MS * rate);
+    if (!pending.length) return null;
+    const first = pending[0];
+    const waitMs = (first.startMs - nowMs) / rate;
+    const reachesEnd = pending.at(-1) === sentences.at(-1);
+    if (waitMs >= LOW_MS && pending.length < FULL && !reachesEnd) return null;
+
+    return {
+      before: sentences.slice(Math.max(0, first.id - BEFORE), first.id).map((s) => s.source),
+      sentences: pending.slice(0, waitMs < URGENT_MS ? QUICK : FULL).map((s) => ({
+        id: s.id, text: s.source, ms: Math.round((sentences[s.id + 1]?.startMs ?? s.endMs) - s.startMs),
+      })),
+    };
+  };
+})();
