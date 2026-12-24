@@ -49,7 +49,7 @@ function setup({ mime = 'audio/webm; codecs="opus"' } = {}) {
     win, video, open, messages, captures,
     on: () => send({ type: 'audio:on', selector: '#v' }), off: () => send({ type: 'audio:off' }),
     state: () => messages.filter((m) => m.type === 'audio:state').at(-1),
-    async want(fromMs, toMs) { send({ type: 'audio:want', token: 5, fromMs, toMs }); await flush(); await flush(); return messages.filter((m) => m.type === 'audio').at(-1); },
+    async want(fromMs, toMs, key = video.src) { send({ type: 'audio:want', token: 5, key, fromMs, toMs }); await flush(); await flush(); return messages.filter((m) => m.type === 'audio').at(-1); },
   };
 }
 const at = (reply, ms) => Math.round((new Int16Array(reply.pcm)[ms * 16] / 32767) * 100);
@@ -61,7 +61,7 @@ test('khối bị cắt làm ba lần đưa vào vẫn ghép đủ', async () =>
   await pass();
   assert.deepEqual(h.state().ranges, []);
   sb.appendBuffer(c.slice(300)); await pass();
-  assert.deepEqual(h.state(), { source: 'transnow', type: 'audio:state', ranges: [[10000, 11000]], endMs: 600000, locked: false, supported: true });
+  assert.deepEqual(h.state(), { source: 'transnow', type: 'audio:state', key: 'blob:1', ranges: [[10000, 11000]], endMs: 600000, locked: false, supported: true });
 });
 test('hai khối trong một lần, xin đoạn vắt qua cả hai', async () => {
   const h = setup(); const { sb } = h.open().show(); h.on();
@@ -92,6 +92,7 @@ test('tiếng của quảng cáo ở luồng khác không lọt ra', async () =>
   assert.deepEqual(h.state().ranges, [[0, 1000]]);
   assert.equal((await h.want(5000, 6000)).pcm, null);
   ad.show(); await pass();
+  assert.equal((await h.want(0, 1000, film.url)).pcm, null, 'luồng đã đổi sau khi hỏi');
   assert.deepEqual(h.state().ranges, [[5000, 6000]]);
 });
 test('đổi chất lượng: phần đầu mới bỏ khối dở, khối mới đè khối cũ', async () => {

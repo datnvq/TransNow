@@ -169,7 +169,7 @@
     if (video?.mediaKeys) lock(video);
     const url = video?.currentSrc || video?.src;
     const track = url ? tracks.findLast((t) => urls.get(t.source) === url) : undefined;
-    return { video, track, locked: lockedUrls.has(url) };
+    return { url: url || '', video, track, locked: lockedUrls.has(url) };
   };
 
   const prune = (track) => {
@@ -192,8 +192,8 @@
     tracks = tracks.filter((t) => t.source.readyState !== 'closed');
     for (const t of tracks) quietly(() => prune(t));
     if (selector === null) return;
-    const { video, track, locked } = look();
-    const state = { type: 'audio:state', ranges: track ? rangesOf(track) : [], endMs: (video?.duration || Infinity) * 1000, locked, supported: !track?.bad };
+    const { url, video, track, locked } = look();
+    const state = { type: 'audio:state', key: url, ranges: track ? rangesOf(track) : [], endMs: (video?.duration || Infinity) * 1000, locked, supported: !track?.bad };
     const text = JSON.stringify(state);
     if (text !== lastState) { lastState = text; send(state); }
   };
@@ -207,9 +207,9 @@
     return samples;
   };
 
-  const read = async (fromMs, toMs) => {
-    const { track, locked } = look();
-    if (locked || !track) return null;
+  const read = async (key, fromMs, toMs) => {
+    const { url, track, locked } = look();
+    if (locked || !track || url !== key) return null;
     const pieces = track.pieces.filter((p) => p.fromMs < toMs && p.toMs > fromMs);
     if (!pieces.length) return null;
     const out = new Int16Array(Math.round((toMs - fromMs) * RATE / 1000));
@@ -220,16 +220,16 @@
         out[at + i] = Math.max(-1, Math.min(1, samples[i])) * 32767;
       }
     }
-    return look().locked ? null : out.buffer;
+    return look().locked || look().url !== key ? null : out.buffer;
   };
 
   page.addEventListener('message', (event) => {
     if (event.source !== page || event.data?.source !== 'transnow') return;
-    const { type, token, fromMs, toMs } = event.data;
+    const { type, token, key, fromMs, toMs } = event.data;
     if (type === 'audio:on') { selector = event.data.selector; lastState = ''; }
     if (type === 'audio:off') { selector = null; decoded = []; }
     if (type === 'audio:want') {
-      read(fromMs, toMs).catch(() => null).then((pcm) => send({ type: 'audio', token, pcm }, pcm ? [pcm] : []));
+      read(key, fromMs, toMs).catch(() => null).then((pcm) => send({ type: 'audio', token, pcm }, pcm ? [pcm] : []));
     }
   });
   page.setInterval(() => quietly(poll), POLL_MS);

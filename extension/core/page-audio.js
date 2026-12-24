@@ -1,7 +1,7 @@
 (() => {
   const TN = (globalThis.TN ??= {});
   const WAIT_MS = 5000;
-  const NOTHING = { ranges: [], endMs: Infinity, locked: false, supported: true };
+  const NOTHING = { key: '', ranges: [], endMs: Infinity, locked: false, supported: true };
 
   // Hỏi phần tiếng mà page/listen.js đang giữ trong trang.
   TN.createPageAudio = (win, selector) => {
@@ -14,8 +14,8 @@
       if (event.source !== win || event.data?.source !== 'transnow') return;
       const { type } = event.data;
       if (type === 'audio:state') {
-        const { ranges, endMs, locked, supported } = event.data;
-        state = { ranges, endMs, locked, supported };
+        const { key, ranges, endMs, locked, supported } = event.data;
+        state = { key, ranges, endMs, locked, supported };
       }
       if (type === 'audio') waiting.get(event.data.token)?.(event.data.pcm);
     });
@@ -28,7 +28,7 @@
         state = NOTHING;
         for (const finish of [...waiting.values()]) finish(null);
       },
-      read: (fromMs, toMs) => new Promise((resolve, reject) => {
+      read: (fromMs, toMs, key) => new Promise((resolve, reject) => {
         const turn = ++token;
         const finish = (pcm) => {
           win.clearTimeout(timer);
@@ -38,7 +38,7 @@
         };
         const timer = win.setTimeout(() => finish(null), WAIT_MS);
         waiting.set(turn, finish);
-        send({ type: 'audio:want', token: turn, fromMs, toMs });
+        send({ type: 'audio:want', token: turn, key, fromMs, toMs });
       }),
     };
   };

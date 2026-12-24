@@ -3,6 +3,7 @@
   const WINDOW_MS = 20000;
   const LEAD_MS = 2000; // mô hình hay mất từ ở hai đầu, nên nghe chồng rồi chỉ giữ phần giữa
   const TAIL_MS = 2000;
+  const BACK_MS = 2000; // ở chỗ mới, câu đang nói dở cần có phần đầu
   const ENOUGH_MS = 8000;
   const URGENT_MS = 5000;
   const LEAST_MS = 4000;
@@ -28,17 +29,20 @@
       heardTo: (nowMs) => around(nowMs)?.toMs ?? nowMs,
 
       next({ nowMs, rate, ranges, endMs }) {
-        const start = Math.round(around(nowMs)?.toMs ?? nowMs);
-        if (start >= Math.min(endMs - SLACK_MS, nowMs + AHEAD_MS * rate)) return null;
-        const range = ranges.find(([a, b]) => a <= start + SLACK_MS && b > start);
+        const here = around(nowMs);
+        const from = here?.toMs ?? nowMs;
+        if (from >= Math.min(endMs - SLACK_MS, nowMs + AHEAD_MS * rate)) return null;
+        const range = ranges.find(([a, b]) => a <= from + SLACK_MS && b > from);
         if (!range) return null;
+        const before = stretches.findLast((s) => s.toMs < nowMs)?.toMs ?? 0;
+        const start = Math.round(here ? from : Math.max(nowMs - BACK_MS, before, range[0] > SLACK_MS ? range[0] : 0));
         const wall = stretches.find((s) => s.fromMs > start)?.fromMs ?? Infinity;
         const fromMs = Math.max(range[0], start - LEAD_MS);
         const toMs = Math.min(fromMs + WINDOW_MS, range[1], wall + TAIL_MS);
         const reachesEnd = toMs >= endMs - SLACK_MS;
         const final = reachesEnd || toMs >= wall;
         const need = start - nowMs < URGENT_MS * rate ? LEAST_MS : ENOUGH_MS;
-        if (!final && toMs - start < need) return null;
+        if (!final && toMs - Math.max(start, nowMs) < need) return null;
         const keepToMs = toMs >= wall ? wall : reachesEnd ? Math.max(toMs, endMs) : toMs - TAIL_MS;
         return { fromMs, toMs, keepFromMs: start, keepToMs, final, reachesEnd: reachesEnd && toMs < wall };
       },

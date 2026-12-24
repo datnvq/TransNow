@@ -15,11 +15,11 @@ const outcome = (p) => { const o = {}; p.then((v) => { o.value = v; }, (e) => { 
 
 test('bật, tắt và trạng thái', () => {
   const { audio, sent, receive } = setup();
-  const empty = { ranges: [], endMs: Infinity, locked: false, supported: true };
+  const empty = { key: '', ranges: [], endMs: Infinity, locked: false, supported: true };
   assert.deepEqual(audio.state(), empty);
   audio.start();
   assert.deepEqual(sent, [{ source: 'transnow', type: 'audio:on', selector: '#v' }]);
-  const state = { ranges: [[0, 5]], endMs: 9, locked: false, supported: true };
+  const state = { key: 'k', ranges: [[0, 5]], endMs: 9, locked: false, supported: true };
   receive({ type: 'audio:state', ...state }, {});
   assert.deepEqual(audio.state(), empty, 'tin từ cửa sổ khác bị bỏ');
   receive({ type: 'audio:state', ...state });
@@ -30,9 +30,9 @@ test('bật, tắt và trạng thái', () => {
 });
 test('chỉ nhận tiếng đúng lượt, đổi sang base64 không mất byte', async () => {
   const { audio, receive, wants } = setup(); audio.start();
-  const got = outcome(audio.read(10, 20));
-  const { token, fromMs, toMs } = wants()[0];
-  assert.deepEqual([fromMs, toMs], [10, 20]);
+  const got = outcome(audio.read(10, 20, 'k'));
+  const { token, key, fromMs, toMs } = wants()[0];
+  assert.deepEqual([key, fromMs, toMs], ['k', 10, 20]);
   receive({ type: 'audio', token: token + 1, pcm: new ArrayBuffer(2) }); await flush();
   assert.deepEqual(got, {});
   const pcm = Int16Array.from({ length: 40000 }, (_, i) => i * 7);

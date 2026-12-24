@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const f of ['tracks', 'sentences', 'words', 'schedule', 'batches', 'session']) require(`../../extension/core/${f}.js`);
+for (const f of ['tracks', 'sentences', 'words', 'schedule', 'batches', 'hearing', 'session']) require(`../../extension/core/${f}.js`);
 const { TN } = globalThis;
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
@@ -9,22 +9,39 @@ const READY = { ready: true, loading: false, engine: 'vieneu', message: '', voic
 // Mỗi câu dài 2 giây, bắt đầu ở giây 1, 3, 5...
 const linesOf = (name, n = 20) => Array.from({ length: n }, (_, i) => ({ startMs: 1000 + i * 2000, endMs: 3000 + i * 2000, text: `${name}${i}.` }));
 
-function setup({ lines = { V1: linesOf('A'), V2: linesOf('B') }, tracks = [VI] } = {}) {
+function setup({ lines = { V1: linesOf('A'), V2: linesOf('B') }, tracks = [VI], canHear = true } = {}) {
   let time = 0; let timer = null;
   const video = { currentTime: 0, paused: false, playbackRate: 1, readyState: 4, seeking: false };
   const site = { videoId: 'V1', ad: false, tracks };
   const h = { video, site, loads: [], restored: 0, spoken: [], stops: 0, pauses: 0, resumes: 0, requests: [], statuses: [], discarded: 0, overlap: false,
     server: READY, offline: false, hold: false, held: [], badVoice: new Set(), clipMs: 1500, failLoad: 0,
+    listens: [], heldListens: [], audioStarts: 0, audioStops: 0, sound: { key: 'film', ranges: [[0, 600000]], endMs: 600000, locked: false, supported: true },
     batches: [], translator: 'ready', untranslatable: new Set(), heldBatches: [] };
   let active = null;
   const adapter = {
     video: () => video, state: () => ({ ...site }), onChange() {},
     loadTrack: async () => { h.loads.push(site.videoId); if (h.failLoad-- > 0) throw new Error('timeout'); const l = await lines[site.videoId]; return { lines: l, words: h.words ?? null }; },
     site: 'web', defaultStyle: 'course',
+    audio: { start: () => { h.audioStarts++; }, stop: () => { h.audioStops++; }, state: () => h.sound,
+      read: async (fromMs, toMs, key) => { if (h.noAudio || key !== h.sound.key) throw new Error('no-audio'); return { fromMs, toMs }; } },
     restoreCaptions: () => { h.restored++; },
   };
+  if (!canHear) delete adapter.audio;
   const api = {
     status: async () => { h.asked = (h.asked ?? 0) + 1; if (h.offline) throw new Error('offline'); return { translator: { state: h.translator, message: h.translatorMessage ?? '' }, ...h.server }; },
+    listen: async (pcm) => {
+      h.listens.push([pcm.fromMs, pcm.toMs]);
+      h.listening = (h.listening ?? 0) + 1; assert.equal(h.listening, 1);
+      if (h.holdListen) await new Promise((r) => h.heldListens.push(r));
+      h.listening--;
+      if (h.offline) throw new Error('offline');
+      if (h.listenError) throw new Error(h.listenError);
+      if (h.foreign > 0) { h.foreign--; return { words: [], english: false }; }
+      // Mỗi 2 giây một câu một từ: E0 ở giây 1, E1 ở giây 3...
+      const words = [];
+      for (let i = 0; i < 300; i++) { const at = 1000 + i * 2000; if (at >= pcm.fromMs && at < pcm.toMs) words.push({ text: `E${i}.`, ms: at - pcm.fromMs }); }
+      return { words: h.mute ? [] : words, english: true };
+    },
     translate: async (request) => {
       h.batches.push(request);
       assert.ok(request.sentences.length <= 20 && request.before.length <= 5);
@@ -185,8 +202,8 @@ test('một câu lỗi giọng thì bỏ câu đó, đọc câu sau', async () =
   assert.deepEqual(h.spoken, ['A0.', 'A2.']);
 });
 
-test('không có sub Việt hay Anh thì báo và không gọi giọng đọc', async () => {
-  const h = setup({ tracks: [{ id: '.fr', lang: 'fr', kind: 'manual' }] }); h.session.start();
+test('không có sub Việt hay Anh, trang chưa cho nghe tiếng: báo và không gọi giọng đọc', async () => {
+  const h = setup({ tracks: [{ id: '.fr', lang: 'fr', kind: 'manual' }], canHear: false }); h.session.start();
   await h.run(1000);
   assert.deepEqual([h.last().kind, h.last().text], ['error', 'Video này không có phụ đề Việt hoặc Anh.']);
   assert.deepEqual([h.loads, h.requests], [[], []]);
@@ -473,4 +490,127 @@ test('một câu quá dài không kéo cả lô bị bỏ', async () => {
   const h = setup({ tracks: [EN], lines: { V1: lines } }); h.session.start();
   await h.run(5000);
   assert.ok(h.requests.includes('dich A0.') && h.requests.includes('dich A2.'));
+});
+
+const JA = { id: 'a.ja', lang: 'ja', kind: 'auto' };
+const deaf = (extra) => setup({ tracks: [], ...extra });
+
+test('không có phụ đề: nghe, dịch rồi đọc đúng giờ', async () => {
+  const h = deaf(); h.session.start(); h.video.paused = true;
+  await h.run(3000);
+  assert.deepEqual([h.audioStarts, h.loads.length], [1, 0]);
+  assert.deepEqual(h.listens[0], [0, 20000]);
+  assert.ok(h.listens.at(-1)[1] >= 60000, 'tạm dừng vẫn nghe trước');
+  assert.deepEqual([h.batches[0].track, h.batches[0].kind], ['audio:parakeet-v2', 'auto']);
+  h.video.paused = false; await h.run(8000);
+  assert.deepEqual(h.spoken, ['dich E0.', 'dich E1.', 'dich E2.', 'dich E3.']);
+  assert.equal(h.last().text, 'Đang nghe và dịch trên máy');
+  assert.ok(h.last().aheadSec > 10 && h.last().translating);
+});
+test('chưa biết có phụ đề hay không thì chưa nghe; có phụ đề thì không nghe', async () => {
+  const h = deaf({ tracks: null }); h.session.start(); await h.run(2000);
+  assert.equal(h.audioStarts, 0);
+  for (const track of [VI, { id: 'a.en', lang: 'en', kind: 'auto' }]) {
+    const g = setup({ tracks: [track, JA] }); g.session.start(); await g.run(3000);
+    assert.deepEqual([g.audioStarts, g.listens.length], [0, 0]);
+  }
+});
+test('video nói tiếng khác: báo và không nghe', async () => {
+  const h = deaf({ tracks: [JA] }); h.session.start(); await h.run(1000);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Video này không nói tiếng Anh nên chưa thuyết minh được.']);
+  assert.equal(h.audioStarts, 0);
+});
+test('ba đoạn liền là tiếng khác thì báo và thôi nghe', async () => {
+  const h = deaf(); h.foreign = 99; h.session.start(); await h.run(5000);
+  assert.equal(h.listens.length, 3);
+  assert.equal(h.last().text, 'Video này không nói tiếng Anh nên chưa thuyết minh được.');
+  assert.deepEqual([h.spoken, h.audioStops], [[], 1]);
+});
+test('một đoạn tiếng khác thì bỏ qua và nghe tiếp', async () => {
+  const h = deaf(); h.foreign = 1; h.session.start(); await h.run(24000);
+  assert.ok(h.spoken.includes('dich E10.'));
+  assert.ok(!h.spoken.includes('dich E2.'));
+});
+test('đổi video khi đang nghe: kết quả cũ bị bỏ', async () => {
+  const h = deaf(); h.holdListen = true; h.session.start(); await h.run(1500);
+  assert.equal(h.heldListens.length, 1);
+  h.site.videoId = 'V2'; h.site.tracks = [VI]; await h.run(200);
+  h.heldListens.splice(0).forEach((r) => r()); await h.run(3000);
+  assert.equal(h.audioStops, 1);
+  assert.deepEqual([h.batches.length, h.listens.length], [0, 1]);
+  assert.match(h.spoken[0], /^B/);
+});
+test('tắt khi đang nghe: bỏ kết quả, thôi giữ tiếng; bật lại thì nghe lại', async () => {
+  const h = deaf(); h.holdListen = true; h.session.start(); await h.run(1500);
+  h.session.stop(); h.holdListen = false; h.heldListens.splice(0).forEach((r) => r()); await h.run(500);
+  assert.deepEqual([h.audioStops, h.batches.length], [1, 0]);
+  h.session.start(); await h.run(3000);
+  assert.ok(h.batches.length > 0);
+});
+test('tua tới chỗ chưa nghe thì nghe từ đó; tua lùi thì đọc lại, không nghe hay dịch lại', async () => {
+  const h = deaf(); h.session.start(); await h.run(9000);
+  const heard = h.listens.length;
+  h.seek(300); await h.run(1000);
+  assert.ok(Math.abs(h.listens[heard][0] - 296000) < 300, h.listens[heard]);
+  await h.run(6000);
+  assert.ok(h.spoken.includes('dich E151.'));
+  h.seek(0.5); await h.run(300);
+  const before = [h.listens.length, h.batches.length];
+  await h.run(3000);
+  assert.deepEqual(h.spoken.slice(-2), ['dich E0.', 'dich E1.']);
+  assert.ok(h.listens.slice(heard).every(([a]) => a > 40000), `không nghe lại chỗ cũ ${JSON.stringify(h.listens)}`);
+  assert.ok(h.batches.slice(before[1]).every((b) => b.sentences.every((s) => s.id > 10)));
+});
+test('quảng cáo: không nghe, kết quả nghe dở bị bỏ', async () => {
+  const h = deaf(); h.holdListen = true; h.session.start(); await h.run(1500);
+  h.site.ad = true; h.sound = { ...h.sound, key: 'ad', endMs: 15000 }; await h.run(1000);
+  h.heldListens.splice(0).forEach((r) => r()); h.holdListen = false; await h.run(2000);
+  assert.deepEqual([h.listens.length, h.batches.length], [1, 0]);
+  h.site.ad = false; h.sound = { ...h.sound, key: 'film', endMs: 600000 }; h.seek(1); await h.run(3000);
+  assert.ok(h.listens.length > 1 && h.batches.length > 0);
+});
+test('luồng tiếng vừa đổi thì đợi, phòng khi cờ quảng cáo tới muộn', async () => {
+  const h = deaf(); h.video.paused = true; h.session.start(); await h.run(5000);
+  const heard = h.listens.length;
+  h.seek(400); h.sound = { ...h.sound, key: 'ad' }; await h.run(400);
+  h.site.ad = true; await h.run(1000);
+  assert.equal(h.listens.length, heard);
+});
+test('trang khóa bản quyền, kiểu tiếng lạ, hoặc không có tiếng thì nói rõ', async () => {
+  const nothing = { ranges: [] };
+  for (const [sound, text, ms] of [
+    [{ ...nothing, locked: true }, 'Trang này khóa bản quyền, chỉ đọc được phụ đề.', 1500],
+    [{ ...nothing, supported: false }, 'Chưa nghe được tiếng của video này.', 1500],
+    [nothing, 'Chưa nghe được tiếng của video này.', 11500],
+  ]) {
+    const h = deaf(); h.sound = { ...h.sound, ...sound }; h.session.start(); await h.run(ms);
+    assert.deepEqual([h.last().kind, h.last().text, h.listens.length], ['error', text, 0]);
+  }
+  const h = deaf(); h.sound = { ...h.sound, ...nothing }; h.session.start(); await h.run(5000);
+  assert.deepEqual([h.last().kind, h.last().text], ['loading', 'Đang nghe tiếng của video']);
+});
+test('phần nghe chưa dùng được: hiện lời của chương trình, rồi tự nghe tiếp', async () => {
+  const h = deaf(); h.listenError = 'unavailable'; h.server = { ...READY, listener: { state: 'missing', message: 'Chưa có mô hình nghe.' } };
+  h.session.start(); await h.run(5000);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chưa có mô hình nghe.']);
+  assert.ok(h.listens.length <= 3, 'không hỏi dồn');
+  h.listenError = null; h.server = { ...READY, listener: { state: 'ready', message: '' } }; await h.run(8000);
+  assert.ok(h.spoken.length > 0);
+});
+test('chương trình tắt rồi bật lại khi đang nghe', async () => {
+  const h = deaf(); h.session.start(); h.offline = true; await h.run(2000);
+  assert.match(h.last().text, /run.bat/);
+  h.offline = false; await h.run(12000);
+  assert.ok(h.spoken.length > 0);
+});
+test('đoạn bị từ chối thì bỏ qua, không lặp mãi', async () => {
+  const h = deaf(); h.video.paused = true; h.listenError = 'rejected'; h.session.start(); await h.run(800);
+  assert.ok(h.listens.length > 0);
+  h.listenError = null; await h.run(3000);
+  assert.equal(new Set(h.listens.map(String)).size, h.listens.length);
+  assert.ok(h.batches.length > 0);
+});
+test('phần nền cũ chưa biết nghe thì báo tải lại', async () => {
+  const h = deaf(); h.listenError = 'unknown'; h.session.start(); await h.run(2000);
+  assert.match(h.last().text, /edge:\/\/extensions/);
 });

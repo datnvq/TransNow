@@ -57,7 +57,7 @@ test('tua tới chỗ chưa nghe, rồi tua về: tiếp chỗ còn thiếu, câ
   const before = structuredClone(h.sentences());
   assert.ok(before.length);
   const far = ask(h, 300000, [[290000, 330000]]);
-  assert.deepEqual(span(far), [298000, 318000, 300000, 316000]);
+  assert.deepEqual(span(far), [296000, 316000, 298000, 314000]);
   h.add(far, hear(far));
   assert.equal(ask(h, 0, [[0, 40000]]).keepFromMs, 18000);
   for (const s of before) assert.deepEqual(h.sentences().find((x) => x.id === s.id), s);
@@ -70,12 +70,12 @@ test('quãng nghe chạm quãng đã nghe thì nối vào, không nghe hay đọ
   const ahead = ask(h, 40000, [[0, 60000]]);
   h.add(ahead, hear(ahead));
   const spans = listen(h, 0, [[0, 60000]]);
-  assert.deepEqual(spans.map((x) => x.slice(2)), [[0, 18000], [18000, 34000], [34000, 40000], [56000, 60000 - 2000]].slice(0, spans.length));
+  assert.deepEqual(spans.map((x) => x.slice(2)), [[0, 18000], [18000, 34000], [34000, 38000], [54000, 58000]].slice(0, spans.length));
   assert.ok(spans.length >= 3);
   const said = texts(h).join(' ').split(' ');
   assert.equal(new Set(said).size, said.length);
   assert.deepEqual(said, WORDS.slice(0, said.length).map((w) => w.text));
-  assert.ok(h.heardTo(0) >= 56000);
+  assert.ok(h.heardTo(0) >= 54000);
 });
 test('đoạn không có lời vẫn tính là đã nghe', () => {
   const h = TN.createHearing();
@@ -97,6 +97,16 @@ test('câu cuối chỉ được đưa ra sớm khi đã nghe thấy khoảng ng
   assert.equal(h.add(ask(h, 0, [[0, 20000]]), [{ text: 'still', ms: 17000 }, { text: 'going', ms: 17500 }]), false);
   const g = TN.createHearing();
   assert.equal(g.add(ask(g, 0, [[0, 20000]]), [{ text: 'all', ms: 5000 }, { text: 'done', ms: 5500 }]), true);
+});
+test('chỗ mới: nghe lùi 2 giây để câu đang nói có đủ đầu, nhưng không lấn chỗ đã nghe hay chỗ không có tiếng', () => {
+  const h = TN.createHearing();
+  assert.deepEqual(span(ask(h, 1000, [[0, 20000]])), [0, 20000, 0, 18000]);
+  assert.equal(ask(h, 50000, [[49000, 90000]]).keepFromMs, 49000);
+  h.add(ask(h, 0, [[0, 20000]]), hear({ fromMs: 0, toMs: 20000 }));
+  const near = ask(h, 19000, [[0, 60000]]);
+  assert.equal(near.keepFromMs, 18000);
+  h.add(near, hear(near));
+  assert.equal(h.heardTo(0), near.keepToMs);
 });
 test('không có tiếng ở chỗ đang xem thì chưa nghe', () => {
   assert.equal(ask(TN.createHearing(), 50000, [[0, 20000]]), null);

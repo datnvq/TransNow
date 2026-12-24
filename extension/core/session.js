@@ -10,6 +10,11 @@
   const CAPTION_RETRY_MS = 10000;
   const TRANSLATE_RETRY_MS = 2000;
   const MAX_CLIPS = 40;
+  const HEARD_TRACK = 'audio:parakeet-v2';
+  const LISTEN_RETRY_MS = 2000;
+  const SETTLE_MS = 600; // cờ quảng cáo có thể tới sau tiếng quảng cáo 0,25 giây
+  const FOREIGN_LIMIT = 3;
+  const SILENT_MS = 10000;
 
   const TEXT = {
     offline: 'Chương trình chưa bật. Hãy bấm đúp run.bat.',
@@ -25,6 +30,11 @@
     translating: 'Đang dịch trên máy',
     staleExtension: 'Tiện ích vừa được cập nhật. Hãy bấm nút tải lại của TransNow trong edge://extensions, rồi tải lại trang.',
     translatorLoading: 'Đang nạp mô hình dịch',
+    listening: 'Đang nghe tiếng của video',
+    heard: 'Đang nghe và dịch trên máy',
+    notEnglish: 'Video này không nói tiếng Anh nên chưa thuyết minh được.',
+    locked: 'Trang này khóa bản quyền, chỉ đọc được phụ đề.',
+    noSound: 'Chưa nghe được tiếng của video này.',
   };
 
   TN.createSession = ({ adapter, api, output, settings, onStatus, clock }) => {
@@ -43,6 +53,12 @@
     let stale = false; // phần nền của tiện ích là bản cũ, chưa biết dịch
     let batching = false; let translateAt = 0; let style = null;
     let styleTurn = 0; // tăng khi đổi kiểu dịch: lô của kiểu cũ bị bỏ
+    let hearing = null; // khi phải tự nghe vì video không có phụ đề
+    let listening = false; let listenAt = 0;
+    let listenTurn = 0; // tăng khi đoạn đang nghe không còn thuộc về video đang xem
+    let sound = null; // {key, since}: luồng tiếng đang có và từ lúc nào
+    let foreign = 0; // số đoạn liền nhau không phải tiếng Anh
+    let silentSince = null;
     let last = null; // {time, nowMs, moving, rate} của nhịp trước, để nhận ra tua
     let lastStatus = '';
 
@@ -66,7 +82,24 @@
       clips = new Map();
     };
 
+    const dropListening = () => {
+      listenTurn++;
+      listening = false;
+      sound = null;
+    };
+
+    const stopHearing = () => {
+      dropListening();
+      if (!hearing) return;
+      hearing = null;
+      adapter.audio.stop();
+    };
+
     const openVideo = (id) => {
+      stopHearing();
+      foreign = 0;
+      listenAt = 0;
+      silentSince = null;
       videoTurn++;
       silence();
       dropClips();
@@ -123,7 +156,17 @@
     const loadCaptions = (tracks) => {
       if (sentences || loadingTrack || !tracks || clock.now() < captionRetryAt) return;
       const track = TN.pickTrack(tracks);
-      if (!track) { captionProblem = TEXT.noCaption; return; }
+      if (!track) {
+        if (!adapter.audio) captionProblem = TEXT.noCaption;
+        else if (tracks.some((t) => t.kind === 'auto')) captionProblem = TEXT.notEnglish; // tiếng Anh thì đã được chọn
+        else {
+          hearing = TN.createHearing();
+          sentences = [];
+          source = { track: HEARD_TRACK, kind: 'auto' };
+          adapter.audio.start();
+        }
+        return;
+      }
       const turn = videoTurn;
       loadingTrack = true;
       adapter.loadTrack(track).then(({ lines, words }) => {
@@ -143,6 +186,50 @@
       });
     };
 
+    const listenNext = (nowMs, rate) => {
+      const { key, ranges, endMs } = adapter.audio.state();
+      if (sound?.key !== key) {
+        dropListening();
+        sound = { key, since: clock.now() };
+      }
+      if (listening || clock.now() < listenAt || clock.now() - sound.since < SETTLE_MS) return;
+      const part = hearing.next({ nowMs, rate, ranges, endMs });
+      if (!part) return;
+      const turn = listenTurn;
+      const current = () => turn === listenTurn;
+      const keep = (words) => {
+        if (!hearing.add(part, words)) return;
+        const known = new Map(sentences.map((s) => [s.id, s]));
+        sentences = hearing.sentences().map((s) => known.get(s.id) ?? { ...s, source: s.text, text: null });
+      };
+      listening = true;
+      adapter.audio.read(part.fromMs, part.toMs, key).then(api.listen).then(({ words, english }) => {
+        if (!current()) return;
+        stale = false;
+        foreign = english ? 0 : foreign + 1;
+        keep(words);
+        if (foreign < FOREIGN_LIMIT || sentences.length) return;
+        captionProblem = TEXT.notEnglish;
+        stopHearing();
+      }, (error) => {
+        if (!current()) return;
+        if (error.message === 'rejected') { keep([]); return; }
+        listenAt = clock.now() + LISTEN_RETRY_MS;
+        if (error.message === 'offline') serverLost();
+        else if (error.message === 'unknown') stale = true;
+        else if (error.message === 'unavailable') serverRetryAt = 0; // hỏi ngay xem thiếu gì
+      }).then(() => { if (current()) listening = false; });
+    };
+
+    const soundProblem = (moving) => {
+      const { ranges, locked, supported } = adapter.audio.state();
+      if (locked) return TEXT.locked;
+      if (!supported) return TEXT.noSound;
+      if (ranges.length || !moving) { silentSince = null; return null; }
+      silentSince ??= clock.now();
+      return clock.now() - silentSince >= SILENT_MS ? TEXT.noSound : null;
+    };
+
     const styleNow = () => settings.styles?.[adapter.site] ?? adapter.defaultStyle;
 
     const noticeStyle = () => {
@@ -157,10 +244,12 @@
       for (const s of sentences) if (s !== playing) s.text = null;
     };
 
+    const nextBatch = (nowMs, rate) => TN.nextBatch({ nowMs, rate, sentences, failed, complete: hearing?.complete() ?? true });
+
     const translateNext = (nowMs, rate) => {
       noticeStyle();
       if (batching || clock.now() < translateAt) return;
-      const batch = TN.nextBatch({ nowMs, rate, sentences, failed });
+      const batch = nextBatch(nowMs, rate);
       if (!batch) return;
       const turn = videoTurn; const turnOfStyle = styleTurn;
       const current = () => turn === videoTurn && turnOfStyle === styleTurn;
@@ -184,7 +273,6 @@
       }).then(() => { if (current()) batching = false; });
     };
 
-    const batchWaiting = (nowMs, rate) => TN.nextBatch({ nowMs, rate, sentences, failed }) !== null;
 
     const upcoming = (nowMs, rate) => sentences
       .filter((s) => s.text !== null && !done.has(s.id) && nowMs - s.startMs <= TN.MAX_LATE_MS * rate)
@@ -254,6 +342,7 @@
         if (!done.has(s.id) && !(source ? s.text !== null : clips.has(s.id))) break;
         end = s.endMs;
       }
+      if (hearing) end = Math.min(end, hearing.heardTo(nowMs)); // sau đó còn đoạn chưa nghe
       return Math.round((end - nowMs) / 1000);
     };
 
@@ -264,7 +353,7 @@
       if (site.videoId !== videoId) openVideo(site.videoId);
       if (!videoId || !video) return report('loading', TEXT.noVideo);
       if (site.ad) {
-        if (!inAd) { inAd = true; silence(); }
+        if (!inAd) { inAd = true; silence(); dropListening(); }
         last = null;
         return report('loading', TEXT.ad);
       }
@@ -285,6 +374,7 @@
       }
       if (!sentences || !server) return report('loading', TEXT.captionLoading);
 
+      if (hearing) listenNext(nowMs, rate);
       if (source) translateNext(nowMs, rate);
       prepareNext(nowMs, rate);
       if (moving && !playing) speakDue(nowMs, rate);
@@ -293,11 +383,16 @@
 
       if (stale) return report('error', TEXT.staleExtension);
       const { state, message } = server.translator ?? {};
-      if (!playing && !ahead.aheadSec && batchWaiting(nowMs, rate) && state !== 'ready') {
+      if (!playing && !ahead.aheadSec && nextBatch(nowMs, rate) && state !== 'ready') {
         const broken = state === 'missing' || state === 'error';
         return broken ? report('error', message) : report('loading', TEXT.translatorLoading);
       }
-      return report('reading', TEXT.translating, ahead);
+      if (!hearing) return report('reading', TEXT.translating, ahead);
+      if (playing || ahead.aheadSec > 0) return report('reading', TEXT.heard, ahead);
+      const listener = server.listener ?? {};
+      if (listener.state === 'missing' || listener.state === 'error') return report('error', listener.message);
+      const problem = soundProblem(moving);
+      return problem ? report('error', problem) : report('loading', TEXT.listening);
     };
 
     return {
@@ -318,6 +413,7 @@
         clock.clearInterval(timer);
         timer = null;
         videoTurn++;
+        stopHearing();
         silence();
         dropClips();
         adapter.restoreCaptions();
