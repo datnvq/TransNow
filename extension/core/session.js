@@ -13,7 +13,10 @@
   const HEARD_TRACK = 'audio:parakeet-v2';
   const LISTEN_RETRY_MS = 2000;
   const SETTLE_MS = 600; // cờ quảng cáo có thể tới sau tiếng quảng cáo 0,25 giây
-  const FOREIGN_LIMIT = 3;
+  const FOREIGN_MS = 45000;
+  const SURE_MS = 8000; // đoạn ngắn hơn thì mô hình có thể nhầm tiếng khác là tiếng Anh
+  const SURE_WORDS = 5;
+  const LISTEN_TRIES = { slow: 3, 'no-audio': 5 };
   const SILENT_MS = 10000;
 
   const TEXT = {
@@ -57,7 +60,10 @@
     let listening = false; let listenAt = 0;
     let listenTurn = 0; // tăng khi đoạn đang nghe không còn thuộc về video đang xem
     let sound = null; // {key, since}: luồng tiếng đang có và từ lúc nào
-    let foreign = 0; // số đoạn liền nhau không phải tiếng Anh
+    let foreignMs = 0; // tiếng khác liên tục đã bao lâu
+    let sureWords = 0; // số từ tiếng Anh nghe được trong các đoạn đủ dài
+    let invented = new Set(); // câu nghe ra từ đoạn ngắn, rồi đoạn dài cho biết không phải tiếng Anh
+    let listenFails = 0;
     let silentSince = null;
     let last = null; // {time, nowMs, moving, rate} của nhịp trước, để nhận ra tua
     let lastStatus = '';
@@ -97,7 +103,10 @@
 
     const openVideo = (id) => {
       stopHearing();
-      foreign = 0;
+      foreignMs = 0;
+      sureWords = 0;
+      invented = new Set();
+      listenFails = 0;
       listenAt = 0;
       silentSince = null;
       videoTurn++;
@@ -197,23 +206,32 @@
       if (!part) return;
       const turn = listenTurn;
       const current = () => turn === listenTurn;
+      const sure = () => sureWords >= SURE_WORDS;
       const keep = (words) => {
-        if (!hearing.add(part, words)) return;
+        listenFails = 0;
+        hearing.add(part, words);
+      };
+      const show = () => {
         const known = new Map(sentences.map((s) => [s.id, s]));
-        sentences = hearing.sentences().map((s) => known.get(s.id) ?? { ...s, source: s.text, text: null });
+        sentences = hearing.sentences().filter((s) => !invented.has(s.id)).map((s) => known.get(s.id) ?? { ...s, source: s.text, text: null });
       };
       listening = true;
       adapter.audio.read(part.fromMs, part.toMs, key).then(api.listen).then(({ words, english }) => {
         if (!current()) return;
         stale = false;
-        foreign = english ? 0 : foreign + 1;
         keep(words);
-        if (foreign < FOREIGN_LIMIT || sentences.length) return;
-        captionProblem = TEXT.notEnglish;
-        stopHearing();
+        if (english && part.toMs - part.fromMs >= SURE_MS) sureWords += words.length;
+        if (english === false) {
+          foreignMs += part.keepToMs - part.keepFromMs;
+          if (!sure()) for (const s of hearing.sentences()) invented.add(s.id);
+        }
+        if (!sure()) return;
+        if (english) foreignMs = 0;
+        show();
       }, (error) => {
         if (!current()) return;
-        if (error.message === 'rejected') { keep([]); return; }
+        listenFails++;
+        if (error.message === 'rejected' || listenFails >= LISTEN_TRIES[error.message]) { keep([]); return; }
         listenAt = clock.now() + LISTEN_RETRY_MS;
         if (error.message === 'offline') serverLost();
         else if (error.message === 'unknown') stale = true;
@@ -391,7 +409,7 @@
       if (playing || ahead.aheadSec > 0) return report('reading', TEXT.heard, ahead);
       const listener = server.listener ?? {};
       if (listener.state === 'missing' || listener.state === 'error') return report('error', listener.message);
-      const problem = soundProblem(moving);
+      const problem = foreignMs >= FOREIGN_MS ? TEXT.notEnglish : soundProblem(moving);
       return problem ? report('error', problem) : report('loading', TEXT.listening);
     };
 

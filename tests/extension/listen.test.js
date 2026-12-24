@@ -16,7 +16,7 @@ function setup({ mime = 'audio/webm; codecs="opus"' } = {}) {
   class SourceBuffer {
     constructor() { this.appended = []; this.timestampOffset = 0; this.kept = [[0, 1e6]]; this.aborted = 0; }
     get buffered() { return { length: this.kept.length, start: (i) => this.kept[i][0], end: (i) => this.kept[i][1] }; }
-    appendBuffer(...args) { this.appended.push(args); return 'native'; }
+    appendBuffer(...args) { if (this.full) throw new Error('đầy'); this.appended.push(args); return 'native'; }
     abort() { this.aborted++; }
   }
   class MediaSource { constructor() { this.readyState = 'open'; } addSourceBuffer() { return new SourceBuffer(); } }
@@ -156,4 +156,20 @@ test('chưa bật thì không gửi gì, nhưng vẫn giữ tiếng đã tải',
   assert.equal(h.messages.length, count, 'không đổi thì không gửi lại');
   h.off(); sb.appendBuffer(cluster(1000, 1000)); await pass(2000);
   assert.equal(h.messages.length, count + 1);
+});
+test('trình phát từ chối rồi đưa lại đúng khối đó thì không bị ghép hai lần', async () => {
+  const h = setup(); const { sb } = h.open().show(); h.on();
+  const c = cluster(0, 1000);
+  sb.appendBuffer(head()); sb.appendBuffer(c.slice(0, 200));
+  sb.full = true;
+  assert.throws(() => sb.appendBuffer(c.slice(200)), /đầy/);
+  sb.full = false; sb.appendBuffer(c.slice(200)); await pass();
+  assert.deepEqual([h.state().ranges, h.state().supported], [[[0, 1000]], true]);
+});
+test('trang đã đưa hết tiếng thì chỗ hết tiếng là hết video', async () => {
+  const h = setup(); const { sb, ms } = h.open().show(); h.on();
+  sb.appendBuffer(join(head(), cluster(0, 1000))); ms.readyState = 'ended'; await pass();
+  assert.equal(h.state().endMs, 1000);
+  ms.readyState = 'open'; await pass();
+  assert.equal(h.state().endMs, 600000);
 });

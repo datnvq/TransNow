@@ -37,6 +37,7 @@ function setup({ lines = { V1: linesOf('A'), V2: linesOf('B') }, tracks = [VI], 
       if (h.offline) throw new Error('offline');
       if (h.listenError) throw new Error(h.listenError);
       if (h.foreign > 0) { h.foreign--; return { words: [], english: false }; }
+      if (h.unknown > 0) { h.unknown--; return { words: [], english: null }; }
       // Mỗi 2 giây một câu một từ: E0 ở giây 1, E1 ở giây 3...
       const words = [];
       for (let i = 0; i < 300; i++) { const at = 1000 + i * 2000; if (at >= pcm.fromMs && at < pcm.toMs) words.push({ text: `E${i}.`, ms: at - pcm.fromMs }); }
@@ -520,11 +521,13 @@ test('video nói tiếng khác: báo và không nghe', async () => {
   assert.deepEqual([h.last().kind, h.last().text], ['error', 'Video này không nói tiếng Anh nên chưa thuyết minh được.']);
   assert.equal(h.audioStarts, 0);
 });
-test('ba đoạn liền là tiếng khác thì báo và thôi nghe', async () => {
+test('gần một phút toàn tiếng khác thì báo, rồi vẫn nghe tiếp phòng khi có tiếng Anh', async () => {
   const h = deaf(); h.foreign = 99; h.session.start(); await h.run(5000);
-  assert.equal(h.listens.length, 3);
   assert.equal(h.last().text, 'Video này không nói tiếng Anh nên chưa thuyết minh được.');
-  assert.deepEqual([h.spoken, h.audioStops], [[], 1]);
+  assert.deepEqual([h.spoken, h.audioStops], [[], 0]);
+  h.foreign = 0; await h.run(85000);
+  assert.equal(h.last().text, 'Đang nghe và dịch trên máy');
+  assert.ok(h.spoken.length > 0);
 });
 test('một đoạn tiếng khác thì bỏ qua và nghe tiếp', async () => {
   const h = deaf(); h.foreign = 1; h.session.start(); await h.run(24000);
@@ -613,4 +616,39 @@ test('đoạn bị từ chối thì bỏ qua, không lặp mãi', async () => {
 test('phần nền cũ chưa biết nghe thì báo tải lại', async () => {
   const h = deaf(); h.listenError = 'unknown'; h.session.start(); await h.run(2000);
   assert.match(h.last().text, /edge:\/\/extensions/);
+});
+test('vài đoạn ngắn không rõ tiếng gì không đủ để kết luận', async () => {
+  const h = deaf(); h.foreign = 3; h.sound.ranges = [[0, 5000]]; h.session.start();
+  for (let s = 5; s < 30; s += 1.5) { h.sound = { ...h.sound, ranges: [[0, s * 1000]] }; await h.run(300); }
+  assert.notEqual(h.last().kind, 'error');
+  h.sound = { ...h.sound, ranges: [[0, 600000]] }; await h.run(20000);
+  assert.ok(h.spoken.length > 0);
+});
+test('đoạn ngắn nghe ra tiếng Anh chưa đủ tin: giữ câu tới khi đoạn dài xác nhận', async () => {
+  const h = deaf(); h.video.paused = true; h.sound = { ...h.sound, ranges: [[0, 6000]] }; h.session.start(); await h.run(2000);
+  assert.deepEqual([h.listens.length, h.batches.length], [1, 0]);
+  h.sound = { ...h.sound, ranges: [[0, 40000]] }; await h.run(2000);
+  assert.equal(h.batches[0].sentences[0].text, 'E0.');
+});
+test('đoạn dài cho biết là tiếng khác thì câu bịa từ đoạn ngắn không bao giờ được đọc', async () => {
+  const h = deaf(); h.sound = { ...h.sound, ranges: [[0, 6000]] }; h.session.start(); await h.run(1000);
+  h.foreign = 1; h.sound = { ...h.sound, ranges: [[0, 24000]] }; await h.run(1000);
+  h.sound = { ...h.sound, ranges: [[0, 600000]] }; h.seek(0.1); await h.run(3000);
+  assert.ok(h.batches.length > 0);
+  assert.ok(!h.batches.flatMap((b) => b.sentences).some((s) => ['E0.', 'E1.'].includes(s.text)));
+});
+test('nghe quá lâu thì thử lại, không bỏ mất đoạn đầu', async () => {
+  const h = deaf(); h.video.paused = true; h.listenError = 'slow'; h.session.start(); await h.run(900);
+  assert.equal(h.listens.length, 1);
+  h.listenError = null; await h.run(5000);
+  assert.deepEqual(h.listens[1], h.listens[0]);
+  assert.equal(h.batches[0].sentences[0].text, 'E0.');
+});
+test('một đoạn cứ hỏng mãi thì bỏ qua để nghe tiếp', async () => {
+  for (const [error, tries] of [['slow', 3], ['no-audio', 5]]) {
+    const h = deaf(); h.video.paused = true; h.listenError = error; h.session.start(); await h.run(16000);
+    const first = h.listens.filter(([a]) => a === 0).length;
+    assert.equal(first, tries, error);
+    assert.ok(h.listens.length > first);
+  }
 });

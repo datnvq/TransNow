@@ -43,9 +43,9 @@ async function handle(message) {
       return { ok: true, ...(await response.json()) };
     }
   } catch (error) {
-    // Dịch hoặc nghe quá lâu thì bỏ đoạn đó, vì chương trình vẫn đang chạy.
-    const slow = ['translate', 'listen'].includes(message.type) && error.name === 'TimeoutError';
-    return { ok: false, error: slow ? 'rejected' : 'offline' };
+    // Quá lâu thì chương trình vẫn đang chạy: lô dịch bị bỏ, đoạn nghe được thử lại.
+    const late = error.name === 'TimeoutError' ? { translate: 'rejected', listen: 'slow' }[message.type] : null;
+    return { ok: false, error: late ?? 'offline' };
   }
   return { ok: false, error: 'unknown' };
 }

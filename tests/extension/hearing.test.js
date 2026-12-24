@@ -115,3 +115,25 @@ test('không có tiếng ở chỗ đang xem thì chưa nghe', () => {
 test('khối tiếng đầu bắt đầu muộn vài mili giây vẫn nghe được', () => {
   assert.deepEqual(span(ask(TN.createHearing(), 0, [[7, 20000]])), [7, 20000, 0, 18000]);
 });
+test('tiếng bắt đầu sau chỗ đang xem chút ít: không nghe lặp, không lặp câu', () => {
+  const h = TN.createHearing();
+  const spans = listen(h, 100000, [[100400, 140000]]);
+  assert.equal(new Set(spans.map(String)).size, spans.length);
+  assert.ok(spans.length >= 2);
+  assert.equal(new Set(texts(h)).size, texts(h).length);
+});
+test('thử ngẫu nhiên: luôn tiến, cửa sổ hợp lệ, không lặp câu', () => {
+  let seed = 7; const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  for (let run = 0; run < 400; run++) {
+    const h = TN.createHearing(); const cuts = Array.from({ length: 6 }, () => rnd(200000)).sort((a, b) => a - b);
+    const ranges = [[cuts[0], cuts[1]], [cuts[2], cuts[3]], [cuts[4], cuts[5]]].filter(([a, b]) => b > a);
+    for (let k = 0; k < 6; k++) {
+      const now = rnd(200000) + 0.5; const rate = [0.5, 1, 1.5, 2][rnd(4)]; const endMs = [Infinity, 200000][rnd(2)];
+      for (const s of listen(h, now, ranges, { rate, endMs })) {
+        assert.ok(s.slice(0, 3).every(Number.isInteger) && s[1] > s[0] && s[1] - s[0] <= 22000 && s[3] > s[2], s);
+      }
+    }
+    const said = texts(h).join(' ').split(' ').filter(Boolean);
+    assert.equal(new Set(said).size, said.length, `lượt ${run}`);
+  }
+});

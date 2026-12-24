@@ -131,7 +131,9 @@
 
   const trackOf = (buffer) => tracks.find((t) => t.buffer === buffer);
 
+  // Gọi hàm gốc trước: trình phát từ chối (bộ đệm đầy) thì trang sẽ đưa lại đúng khối đó.
   page.SourceBuffer.prototype.appendBuffer = function (data) {
+    const result = appendBuffer.apply(this, arguments);
     quietly(() => {
       const track = trackOf(this);
       if (!track || lockedUrls.has(urls.get(track.source))) return;
@@ -143,7 +145,7 @@
         reset(track);
       }
     });
-    return appendBuffer.apply(this, arguments);
+    return result;
   };
 
   page.SourceBuffer.prototype.abort = function () {
@@ -193,7 +195,11 @@
     for (const t of tracks) quietly(() => prune(t));
     if (selector === null) return;
     const { url, video, track, locked } = look();
-    const state = { type: 'audio:state', key: url, ranges: track ? rangesOf(track) : [], endMs: (video?.duration || Infinity) * 1000, locked, supported: !track?.bad };
+    const ranges = track ? rangesOf(track) : [];
+    // Tiếng có thể hết sớm hơn hình; đã đưa hết thì chỗ hết tiếng là chỗ cuối.
+    const ended = track?.source.readyState === 'ended' && ranges.length;
+    const endMs = ended ? ranges.at(-1)[1] : (video?.duration || Infinity) * 1000;
+    const state = { type: 'audio:state', key: url, ranges, endMs, locked, supported: !track?.bad };
     const text = JSON.stringify(state);
     if (text !== lastState) { lastState = text; send(state); }
   };

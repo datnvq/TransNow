@@ -49,6 +49,6 @@ test('nghe: gửi byte thô, phân biệt các lỗi', async () => {
   assert.deepEqual([...sent[1].body], [0, 1, 255, 127]);
   assert.deepEqual(await listen(() => new Response('', { status: 503 })), { ok: false, error: 'unavailable' });
   assert.deepEqual(await listen(() => new Response('', { status: 400 })), { ok: false, error: 'rejected' });
-  assert.deepEqual(await listen(() => { throw new DOMException('', 'TimeoutError'); }), { ok: false, error: 'rejected' });
+  assert.deepEqual(await listen(() => { throw new DOMException('', 'TimeoutError'); }), { ok: false, error: 'slow' });
   assert.deepEqual(await listen(() => { throw new TypeError(''); }), { ok: false, error: 'offline' });
 });

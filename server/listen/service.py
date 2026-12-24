@@ -10,7 +10,8 @@ log = logging.getLogger("transnow")
 
 RATE = 16000
 MAX_BYTES = 30 * RATE * 2
-SURE_ENOUGH = -0.3  # tiếng Anh khoảng -0,05; tiếng Việt từ -0,5 trở xuống
+SURE_ENOUGH = -0.3  # đoạn từ 8 giây: tiếng Anh từ -0,11 trở lên, tiếng Việt từ -0,44 trở xuống
+FEW_TOKENS = 8  # ít hơn thì chưa đủ để nói là tiếng khác
 MISSING = "Chưa có mô hình nghe. Hãy mở lại run.bat khi có mạng."
 FAILED = "Phần nghe bị lỗi. Hãy đóng run.bat rồi mở lại."
 
@@ -42,6 +43,7 @@ class Listener:
         return {"state": "off", "message": ""}
 
     def hear(self, pcm: bytes) -> dict:
+        """"english": True, False, hoặc None khi không có lời hay chưa đủ để biết."""
         samples = np.frombuffer(pcm, "<i2").astype(np.float32) / 32768
         with self._lock:
             self._require_model()
@@ -51,9 +53,16 @@ class Listener:
                 self._fail()
                 raise ListenerUnavailable(FAILED) from error
             self._last_used = time.monotonic()
-        if result.logprobs is not None and len(result.logprobs) and np.mean(result.logprobs) < SURE_ENOUGH:
-            return {"words": [], "english": False}
-        return {"words": _words(result.tokens or [], result.timestamps or []), "english": True}
+        tokens = result.tokens or []
+        if not len(tokens):
+            return {"words": [], "english": None}
+        if result.logprobs is not None and np.mean(result.logprobs) < SURE_ENOUGH:
+            return {"words": [], "english": None if len(tokens) < FEW_TOKENS else False}
+        return {"words": _words(tokens, result.timestamps), "english": True}
+
+    def prepare(self) -> None:
+        with self._lock:
+            self._require_model()
 
     def _require_model(self) -> None:
         if self._model:
@@ -68,6 +77,7 @@ class Listener:
             self._fail()
             raise ListenerUnavailable(FAILED) from error
         self._broken = False
+        self._last_used = time.monotonic()
         self._unload_later(self._idle_seconds)
 
     def _fail(self) -> None:

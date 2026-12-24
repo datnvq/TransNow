@@ -62,7 +62,7 @@ def test_unsure_speech_is_not_english():
 
 
 def test_silence_has_no_words():
-    assert listener(FakeModel(heard([], []))).hear(SECOND) == {"words": [], "english": True}
+    assert listener(FakeModel(heard([], []))).hear(SECOND) == {"words": [], "english": None}
 
 
 def test_model_loads_once_and_unloads_when_idle():
@@ -165,4 +165,22 @@ def test_listening_starts_loading_the_translator(headers):
     web = TestClient(create_app(loaded(), Translator(), ear))
     web.headers.update(headers)
     assert web.post("/listen", content=SECOND).status_code == 200
-    assert order == ["warm", "load"]
+    assert order == ["load", "warm"], "mô hình dịch chiếm ổ đĩa, nên phần nghe nạp trước"
+
+
+def test_a_few_unsure_sounds_say_nothing_about_the_language():
+    few = heard([" M", "m", "-", "h", "mm", "."], [0.1] * 6, sure=-0.31)
+    assert listener(FakeModel(few)).hear(SECOND) == {"words": [], "english": None}
+
+
+def test_missing_model_does_not_load_the_translator(headers):
+    class Translator:
+        def warm(self):
+            raise AssertionError("không được gọi")
+
+        def state(self):
+            return {"state": "off", "message": ""}
+
+    web = TestClient(create_app(loaded(), Translator(), listener(present=False)))
+    web.headers.update(headers)
+    assert web.post("/listen", content=SECOND).status_code == 503

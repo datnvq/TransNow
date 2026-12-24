@@ -4,7 +4,7 @@
 
 Hiện dùng được với **YouTube**. Video có phụ đề Việt do người làm thì đọc luôn. Chỉ có phụ đề Anh, kể cả phụ đề tự động, thì dịch ngay trên máy rồi đọc. Không có phụ đề mà nói tiếng Anh thì chương trình tự nghe, dịch rồi đọc.
 
-Phần dịch cần card NVIDIA còn trống khoảng 3,5 GB bộ nhớ. Phần nghe chạy bằng CPU, thêm khoảng 0,5 GB RAM.
+Phần dịch cần card NVIDIA còn trống khoảng 3,5 GB bộ nhớ. Phần nghe chạy bằng CPU, thêm khoảng 1 GB RAM khi đang nghe.
 
 ## Cài lần đầu
 

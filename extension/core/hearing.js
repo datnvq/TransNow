@@ -29,12 +29,13 @@
       heardTo: (nowMs) => around(nowMs)?.toMs ?? nowMs,
 
       next({ nowMs, rate, ranges, endMs }) {
-        const here = around(nowMs);
-        const from = here?.toMs ?? nowMs;
+        const at = around(nowMs) ? nowMs : Math.max(nowMs, ranges.find(([a, b]) => a <= nowMs + SLACK_MS && b > nowMs)?.[0] ?? nowMs);
+        const here = around(at);
+        const from = here?.toMs ?? at;
         if (from >= Math.min(endMs - SLACK_MS, nowMs + AHEAD_MS * rate)) return null;
         const range = ranges.find(([a, b]) => a <= from + SLACK_MS && b > from);
         if (!range) return null;
-        const before = stretches.findLast((s) => s.toMs < nowMs)?.toMs ?? 0;
+        const before = stretches.findLast((s) => s.toMs < at)?.toMs ?? 0;
         const start = Math.round(here ? from : Math.max(nowMs - BACK_MS, before, range[0] > SLACK_MS ? range[0] : 0));
         const wall = stretches.find((s) => s.fromMs > start)?.fromMs ?? Infinity;
         const fromMs = Math.max(range[0], start - LEAD_MS);
