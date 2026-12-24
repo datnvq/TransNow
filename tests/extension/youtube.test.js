@@ -151,3 +151,22 @@ test('trang không phải video thì videoId là null', async () => {
   await pass(300);
   assert.equal(adapter.state().videoId, null);
 });
+
+test('hết giờ của lần lấy phụ đề cũ không hủy lần mới', async () => {
+  const { adapter, vi, go, player, request } = setup({ answer: false });
+  await pass(300);
+  outcome(adapter.loadTrack(vi)); await pass(5000);
+  go('V2'); player.pendingLoad(); await pass(300);
+  const r = outcome(adapter.loadTrack(vi)); await pass(4000);
+  request('V2', 'vi', body('mới')); await pass(500);
+  assert.equal(r.state, 'done');
+  assert.equal(r.value[0].text, 'mới');
+});
+
+test('CC đang bật mà không rõ track thì không bị tắt', async () => {
+  const { adapter, vi, player } = setup({ ccOn: true });
+  player.track = {};
+  await pass(300);
+  outcome(adapter.loadTrack(vi)); await pass(1000);
+  assert.equal(player.ccOn, true);
+});

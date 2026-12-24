@@ -25,7 +25,7 @@ async function handle(message) {
     }
     if (message.type === 'speak') {
       const response = await post('/speak', { text: message.text, voice: message.voice });
-      if (!response.ok) return { ok: false, error: 'voice' };
+      if (!response.ok) return { ok: false, error: response.status === 503 ? 'unavailable' : 'voice' };
       const bytes = new Uint8Array(await response.arrayBuffer());
       return { ok: true, wavBase64: toBase64(bytes), engine: response.headers.get('x-tn-engine') };
     }

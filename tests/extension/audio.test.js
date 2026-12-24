@@ -138,3 +138,11 @@ test('trình duyệt không cho phát thì báo lỗi và trả tiếng gốc', 
   await assert.rejects(out.play(clip, 1));
   mock.timers.tick(500); near(v.volume, 1);
 });
+
+test('kéo thanh âm lượng qua nhiều mức khi đang đọc: giữ mức cuối', () => {
+  const v = fakeVideo(1); const d = TN.createDucker(() => v);
+  d.duck(0.2); v.fire();
+  for (const x of [0.25, 0.4, 0.6, 0.8]) { v.volume = x; v.fire(); }
+  d.release(); d.duck(0.2); v.fire(); near(v.volume, 0.16);
+  d.release(); mock.timers.tick(500); near(v.volume, 0.8);
+});

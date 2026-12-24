@@ -22,7 +22,7 @@ function setup({ lines = { V1: linesOf('A'), V2: linesOf('B') }, tracks = [VI] }
     restoreCaptions: () => { h.restored++; },
   };
   const api = {
-    status: async () => { if (h.offline) throw new Error('offline'); return h.server; },
+    status: async () => { h.asked = (h.asked ?? 0) + 1; if (h.offline) throw new Error('offline'); return h.server; },
     speak: async (text, voice) => {
       h.requests.push(text); h.lastVoice = voice;
       h.pending = (h.pending ?? 0) + 1; h.maxPending = Math.max(h.maxPending ?? 0, h.pending);
@@ -30,6 +30,7 @@ function setup({ lines = { V1: linesOf('A'), V2: linesOf('B') }, tracks = [VI] }
       h.pending--;
       if (h.offline) throw new Error('offline');
       if (h.badVoice.has(text)) throw new Error('voice');
+      if (h.unavailable || h.broken?.has(text)) throw new Error('unavailable');
       return { wavBase64: text, engine: 'vieneu' };
     },
   };
@@ -258,4 +259,59 @@ test('tua vào giữa câu: vẫn báo đúng số giây đã có sẵn', async 
   await h.run(500);
   h.video.readyState = 2; h.seek(12.5); await h.run(1500);
   assert.equal(h.last().aheadSec, 11); // câu 13 giây tới 23 giây
+});
+
+test('bật lại chương trình lúc tạm dừng, bấm phát khi giọng đang nạp: không mất câu nào', async () => {
+  const h = setup({ lines: { V1: linesOf('A', 100) } }); h.session.start();
+  await h.run(1500);
+  h.video.paused = true; await h.run(3000);
+  h.unavailable = true; h.server = { ...READY, ready: false, loading: true, engine: null, voices: [] };
+  h.video.paused = false; await h.run(8000);
+  assert.equal(h.last().text, 'Đang nạp giọng đọc');
+  h.unavailable = false; h.server = READY; await h.run(6000);
+  assert.equal(h.last().kind, 'reading');
+  assert.ok(h.last().aheadSec <= 12);
+  const count = h.spoken.length; await h.run(10000);
+  assert.ok(h.spoken.length >= count + 4);
+});
+
+test('một câu cả hai giọng đều không đọc được thì bỏ riêng câu đó', async () => {
+  const h = setup(); h.broken = new Set(['A1.']); h.session.start();
+  await h.run(6500);
+  assert.deepEqual(h.spoken, ['A0.', 'A2.']);
+});
+
+test('giọng hỏng hẳn dù chương trình vẫn báo sẵn sàng: báo lỗi, sửa xong thì đọc tiếp', async () => {
+  const h = setup({ lines: { V1: linesOf('A', 100) } }); h.unavailable = true; h.session.start();
+  await h.run(5000);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Giọng đọc bị lỗi. Hãy đóng run.bat rồi mở lại.']);
+  h.unavailable = false; await h.run(9000);
+  assert.equal(h.last().kind, 'reading');
+  assert.ok(h.spoken.length >= 1);
+});
+
+test('đổi sang giọng dự phòng giữa chừng thì báo trong vòng 10 giây', async () => {
+  const h = setup({ lines: { V1: linesOf('A', 100) } }); h.session.start();
+  await h.run(3000);
+  h.server = { ...READY, engine: 'windows', message: 'Đang dùng giọng An của Windows.' };
+  await h.run(10500);
+  assert.equal(h.last().notice, 'Đang dùng giọng An của Windows.');
+  assert.ok(h.asked <= 3);
+});
+
+test('tắt chương trình khi video đang tạm dừng: vẫn báo', async () => {
+  const h = setup(); h.session.start();
+  await h.run(1500);
+  h.video.paused = true; await h.run(1000);
+  h.offline = true; await h.run(11000);
+  assert.equal(h.last().text, 'Chương trình chưa bật. Hãy bấm đúp run.bat.');
+});
+
+test('giọng đang đọc vẫn dừng theo video khi chương trình đang nạp lại', async () => {
+  const h = setup(); h.clipMs = 1900; h.session.start();
+  await h.run(1200);
+  h.unavailable = true; h.server = { ...READY, ready: false, loading: true };
+  h.settings.voice = 'Hải Đăng'; await h.run(300);
+  h.video.paused = true; await h.run(300);
+  assert.equal(h.pauses, 1);
 });

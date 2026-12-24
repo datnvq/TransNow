@@ -66,3 +66,22 @@ def test_port_used_by_another_program(capsys):
         port = other.getsockname()[1]
         assert program.main(port=port) == 1
         assert "chương trình khác" in capsys.readouterr().out
+
+
+def test_two_starts_at_once_say_already_running(capsys, monkeypatch):
+    """Cửa sổ thứ nhất đã giữ cổng nhưng chưa kịp trả lời."""
+    monkeypatch.setattr(program, "VieNeuVoice", lambda: FakeEngine("vieneu"))
+    monkeypatch.setattr(program, "WindowsVoice", lambda: FakeEngine("windows"))
+    first = socket.socket()
+    first.bind(("127.0.0.1", 0))
+    port = first.getsockname()[1]
+    monkeypatch.setattr("server.security.ALLOWED_HOST", f"127.0.0.1:{port}")
+    server = uvicorn.Server(uvicorn.Config(create_app(loaded()), log_level="error"))
+    thread = threading.Timer(0.5, server.run, kwargs={"sockets": [first]})
+    thread.start()
+    try:
+        assert program.main(port=port) == 1
+        assert "TransNow đang chạy rồi" in capsys.readouterr().out
+    finally:
+        server.should_exit = True
+        thread.join()

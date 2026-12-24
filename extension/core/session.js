@@ -4,12 +4,16 @@
   const AHEAD = 5;
   const JUMP_MS = 1500;
   const SERVER_RETRY_MS = 3000;
+  const SERVER_POLL_MS = 10000;
+  const TRIES_PER_SENTENCE = 2;
+  const BAD_SENTENCES = 3; // số câu hỏng liên tiếp thì coi là giọng hỏng hẳn
   const CAPTION_RETRY_MS = 10000;
   const MAX_CLIPS = 40;
 
   const TEXT = {
     offline: 'Chương trình chưa bật. Hãy bấm đúp run.bat.',
     voiceLoading: 'Đang nạp giọng đọc',
+    voiceBroken: 'Giọng đọc bị lỗi. Hãy đóng run.bat rồi mở lại.',
     captionLoading: 'Đang lấy phụ đề',
     noCaption: 'Video này chưa có phụ đề tiếng Việt.',
     captionFailed: 'Chưa lấy được phụ đề. Hãy bật CC trên video.',
@@ -25,6 +29,8 @@
     let playTurn = 0; // tăng khi giọng đang đọc bị ngắt
     let playing = null; let held = false; let inAd = false; let requesting = false;
     let server = null; let serverRetryAt = 0; let askingServer = false;
+    let voiceDoubt = false; // vừa có câu không đọc được: hỏi lại chương trình trước khi xin tiếp
+    let tries = new Map(); let badSentences = 0;
     let clipVoice = null;
     let last = null; // {time, nowMs, moving, rate} của nhịp trước, để nhận ra tua
     let lastStatus = '';
@@ -54,6 +60,7 @@
       videoId = id;
       sentences = null;
       done = new Set();
+      tries = new Map();
       captionProblem = null;
       captionRetryAt = 0;
       loadingTrack = false;
@@ -68,12 +75,32 @@
     };
 
     const checkServer = () => {
-      if (server?.ready || askingServer || clock.now() < serverRetryAt) return;
+      if (askingServer || clock.now() < serverRetryAt) return;
       askingServer = true;
-      api.status().then((s) => { server = s; }, () => { server = { offline: true, voices: [] }; }).then(() => {
+      api.status().then((s) => {
+        server = s;
+        serverRetryAt = clock.now() + (s.ready ? SERVER_POLL_MS : SERVER_RETRY_MS);
+      }, serverLost).then(() => {
         askingServer = false;
-        serverRetryAt = clock.now() + SERVER_RETRY_MS;
+        voiceDoubt = false;
       });
+    };
+
+    // Giọng đang nạp hoặc đang hỏng không phải lỗi của câu, nên chưa bỏ câu ngay.
+    const voiceFailed = (id) => {
+      const count = (tries.get(id) ?? 0) + 1;
+      tries.set(id, count);
+      if (count >= TRIES_PER_SENTENCE) {
+        done.add(id);
+        badSentences++;
+      }
+      if (badSentences >= BAD_SENTENCES) {
+        server = { ...server, ready: false, loading: false, message: TEXT.voiceBroken };
+        serverRetryAt = clock.now() + SERVER_RETRY_MS;
+      } else {
+        voiceDoubt = true;
+        serverRetryAt = 0;
+      }
     };
 
     const loadCaptions = (tracks) => {
@@ -101,17 +128,18 @@
 
     const prepareNext = (nowMs, rate) => {
       if (clipVoice !== settings.voice) { dropClips(); clipVoice = settings.voice; }
-      if (requesting) return;
+      if (requesting || voiceDoubt) return;
       const target = upcoming(nowMs, rate).find((s) => !clips.has(s.id));
       if (!target) return;
       const turn = videoTurn; const voice = settings.voice;
       requesting = true;
-      api.speak(target.text, voice).then((r) => output.prepare(r.wavBase64)).then((clip) => {
+      api.speak(target.text, voice).then((r) => { badSentences = 0; return output.prepare(r.wavBase64); }).then((clip) => {
         if (turn === videoTurn && voice === settings.voice) clips.set(target.id, clip);
         else output.discard(clip.clip);
       }, (error) => {
         if (turn !== videoTurn) return;
         if (error.message === 'offline') serverLost();
+        else if (error.message === 'unavailable') voiceFailed(target.id);
         else done.add(target.id);
       }).then(() => { if (turn === videoTurn) requesting = false; });
       forgetFarClips(nowMs);
@@ -181,6 +209,9 @@
       const rate = video.playbackRate || 1;
       if (inAd) { inAd = false; forgetAhead(nowMs); }
       if (sentences) noticeJump(video, nowMs);
+      const moving = Boolean(last?.moving);
+      if (playing && !moving && !held) { held = true; output.pause(); }
+      if (playing && moving && held) { held = false; output.resume(); }
 
       if (captionProblem) return report('error', captionProblem);
       if (server?.offline) return report('error', TEXT.offline);
@@ -190,9 +221,6 @@
       if (!sentences || !server) return report('loading', TEXT.captionLoading);
 
       prepareNext(nowMs, rate);
-      const moving = last.moving;
-      if (playing && !moving && !held) { held = true; output.pause(); }
-      if (playing && moving && held) { held = false; output.resume(); }
       if (moving && !playing) speakDue(nowMs, rate);
       return report('reading', TEXT.reading, { aheadSec: aheadSec(nowMs, rate), sentence: playing });
     };
@@ -204,6 +232,8 @@
         videoId = undefined;
         server = null;
         serverRetryAt = 0;
+        voiceDoubt = false;
+        badSentences = 0;
         lastStatus = '';
         timer = clock.setInterval(tick, TICK_MS);
       },

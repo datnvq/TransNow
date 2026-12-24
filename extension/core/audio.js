@@ -10,7 +10,7 @@
     let timer = null;
 
     const onVolume = () => {
-      if (written === null || Math.abs(video.volume - written) <= 0.01) return;
+      if (written !== null && Math.abs(video.volume - written) <= 0.01) return;
       original = video.volume;
       written = null;
     };

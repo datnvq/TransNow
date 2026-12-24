@@ -19,7 +19,11 @@
     });
     send({ type: 'hello' });
 
-    const restoreCaptions = () => send({ type: 'restore' });
+    let cancelLoad = () => {}; // mỗi lúc một lần lấy phụ đề: lần cũ hết giờ không được hủy lần mới
+    const restoreCaptions = () => {
+      cancelLoad();
+      send({ type: 'restore' });
+    };
 
     return {
       video: () => win.document.querySelector('#movie_player video'),
@@ -29,14 +33,20 @@
       restoreCaptions,
       loadTrack(track) {
         const { videoId } = current;
+        cancelLoad();
         return new Promise((resolve, reject) => {
           let timer = null;
-          const finish = (settle, value) => {
+          const close = () => {
             win.clearTimeout(timer);
             waiting.delete(onCaption);
+            cancelLoad = () => {};
+          };
+          const finish = (settle, value) => {
+            close();
             restoreCaptions();
             settle(value);
           };
+          cancelLoad = () => { close(); reject(new Error('cancelled')); };
           const onCaption = (forVideo, trackId, body) => {
             if (forVideo !== videoId || trackId !== track.id) return;
             const lines = TN.parseJson3(body);

@@ -86,7 +86,7 @@
     const { on, track } = before;
     before = null;
     if (on && track?.languageCode) player()?.setOption('captions', 'track', track);
-    else if (ccIsOn()) ccButton().click();
+    else if (!on && ccIsOn()) ccButton().click();
   };
 
   const serveWanted = (videoId, ad) => {

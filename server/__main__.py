@@ -3,6 +3,7 @@ import json
 import socket
 import sys
 import threading
+import time
 
 import uvicorn
 
@@ -13,6 +14,7 @@ from .voices.vieneu_voice import READY_FILE, VieNeuVoice
 from .voices.windows_voice import WindowsVoice
 
 ALREADY_RUNNING = "TransNow đang chạy rồi. Đạt có thể đóng cửa sổ này."
+WAIT_FOR_FIRST_S = 5  # cửa sổ mở trước có thể đã giữ cổng nhưng chưa kịp trả lời
 PORT_TAKEN = "Cổng {port} đang bị một chương trình khác dùng. Hãy tắt chương trình đó rồi mở lại TransNow."
 
 
@@ -32,6 +34,26 @@ def port_problem(port: int) -> str | None:
     return PORT_TAKEN.format(port=port)
 
 
+def hold_port(port: int) -> socket.socket | None:
+    """Giữ cổng ngay từ đầu, để hai cửa sổ mở cùng lúc không cùng nạp giọng."""
+    held = socket.socket()
+    try:
+        held.bind((HOST, port))
+        return held
+    except OSError:
+        held.close()
+        return None
+
+
+def why_port_is_held(port: int) -> str:
+    deadline = time.monotonic() + WAIT_FOR_FIRST_S
+    while time.monotonic() < deadline:
+        if port_problem(port) == ALREADY_RUNNING:
+            return ALREADY_RUNNING
+        time.sleep(0.2)
+    return PORT_TAKEN.format(port=port)
+
+
 def announce(voices: VoiceManager) -> None:
     voices.wait_loaded()
     status = voices.status()
@@ -42,9 +64,9 @@ def announce(voices: VoiceManager) -> None:
 
 
 def main(port: int = PORT) -> int:
-    problem = port_problem(port)
-    if problem:
-        print(problem)
+    held = hold_port(port)
+    if held is None:
+        print(why_port_is_held(port))
         return 1
     if READY_FILE.exists():
         print("Đang nạp giọng đọc, khoảng 10 giây.", flush=True)
@@ -53,7 +75,7 @@ def main(port: int = PORT) -> int:
     voices = VoiceManager(VieNeuVoice(), WindowsVoice())
     voices.start()
     threading.Thread(target=announce, args=(voices,), daemon=True).start()
-    uvicorn.run(create_app(voices), host=HOST, port=port, log_level="warning")
+    uvicorn.Server(uvicorn.Config(create_app(voices), log_level="warning")).run(sockets=[held])
     return 0
 
 
