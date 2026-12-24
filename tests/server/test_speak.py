@@ -1,0 +1,68 @@
+import socket
+import threading
+
+import pytest
+import uvicorn
+
+from server import __main__ as program
+from server.app import create_app
+from server.voices.manager import VoiceManager
+from tests.server.fakes import FakeEngine
+
+
+def loaded(**kw):
+    m = VoiceManager(FakeEngine("vieneu", **kw), FakeEngine("windows", **kw))
+    m.start()
+    m.wait_loaded(5)
+    return m
+
+
+def test_speak_returns_wav(make_client, headers):
+    r = make_client(loaded()).post("/speak", json={"text": "Xin chào", "voice": "Trúc Ly"}, headers=headers)
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "audio/wav"
+    assert r.headers["x-tn-engine"] == "vieneu"
+    assert r.content.startswith(b"RIFF")
+
+
+@pytest.mark.parametrize("text", ["", "   ", "a" * 601])
+def test_bad_text_is_400(make_client, headers, text):
+    r = make_client(loaded()).post("/speak", json={"text": text}, headers=headers)
+    assert r.status_code == 400
+
+
+def test_no_engine_is_503(make_client, headers):
+    r = make_client(loaded(load_error=True)).post("/speak", json={"text": "a"}, headers=headers)
+    assert r.status_code == 503
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def test_second_start_says_already_running(capsys, monkeypatch):
+    port = free_port()
+    monkeypatch.setattr("server.security.ALLOWED_HOST", f"127.0.0.1:{port}")
+    server = uvicorn.Server(uvicorn.Config(create_app(loaded()), host="127.0.0.1", port=port, log_level="error"))
+    thread = threading.Thread(target=server.run)
+    thread.start()
+    try:
+        while not server.started:
+            pass
+        assert program.port_problem(port) == program.ALREADY_RUNNING
+        assert program.main(port=port) == 1
+        assert "TransNow đang chạy rồi" in capsys.readouterr().out
+    finally:
+        server.should_exit = True
+        thread.join()
+
+
+def test_port_used_by_another_program(capsys):
+    with socket.socket() as other:
+        other.bind(("127.0.0.1", 0))
+        other.listen()
+        port = other.getsockname()[1]
+        assert program.main(port=port) == 1
+        assert "chương trình khác" in capsys.readouterr().out

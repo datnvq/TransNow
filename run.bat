@@ -1,0 +1,35 @@
+@echo off
+chcp 65001 >nul
+title TransNow
+cd /d "%~dp0"
+set PY=.venv\Scripts\python.exe
+
+if not exist "%PY%" (
+  python -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>&1
+  if errorlevel 1 (
+    echo Không tìm thấy Python 3.10 trở lên.
+    echo Cài bằng lệnh: winget install Python.Python.3.13
+    goto stop
+  )
+  echo Lần đầu: tải về, chiếm khoảng 800 MB thư viện và 600 MB giọng đọc.
+  python -m venv .venv
+  if errorlevel 1 goto failed
+)
+
+fc /b requirements.txt .venv\installed.txt >nul 2>&1
+if errorlevel 1 (
+  echo Đang cài thư viện...
+  "%PY%" -m pip install --quiet --disable-pip-version-check -r requirements.txt
+  if errorlevel 1 goto failed
+  copy /y requirements.txt .venv\installed.txt >nul
+)
+
+"%PY%" -m server
+if errorlevel 1 goto stop
+exit /b 0
+
+:failed
+echo Cài đặt bị lỗi. Kiểm tra mạng rồi mở lại run.bat.
+:stop
+echo.
+pause

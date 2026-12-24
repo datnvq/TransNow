@@ -9,12 +9,25 @@ async function post(path, body) {
   });
 }
 
+// Tin nhắn giữa service worker và trang chỉ chở được chữ, nên âm thanh đi dạng base64.
+function toBase64(bytes) {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+}
+
 async function handle(message) {
   try {
     if (message.type === 'status') {
       const response = await post('/status');
       if (!response.ok) return { ok: false, error: 'offline' };
       return { ok: true, status: await response.json() };
+    }
+    if (message.type === 'speak') {
+      const response = await post('/speak', { text: message.text, voice: message.voice });
+      if (!response.ok) return { ok: false, error: 'voice' };
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return { ok: true, wavBase64: toBase64(bytes), engine: response.headers.get('x-tn-engine') };
     }
   } catch {
     return { ok: false, error: 'offline' };
