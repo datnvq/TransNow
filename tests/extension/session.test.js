@@ -442,3 +442,12 @@ test('sub tay gần như không có dấu câu được dịch như sub tự đ�
   assert.equal(h.batches[0].kind, 'auto');
   assert.ok(h.batches[0].sentences.every((s) => s.ms <= 10000));
 });
+
+test('phụ đề chỉ có chú thích âm thanh thì nói rõ', async () => {
+  for (const tracks of [[VI], [EN]]) {
+    const h = setup({ tracks, lines: { V1: [{ startMs: 0, endMs: 1000, text: '[âm nhạc]' }] } }); h.session.start();
+    await h.run(1000);
+    assert.deepEqual([h.last().kind, h.last().text], ['error', 'Phụ đề của video này không có lời nói.']);
+    assert.equal(h.batches.length, 0);
+  }
+});

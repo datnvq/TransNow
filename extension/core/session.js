@@ -17,6 +17,7 @@
     voiceBroken: 'Giọng đọc bị lỗi. Hãy đóng run.bat rồi mở lại.',
     captionLoading: 'Đang lấy phụ đề',
     noCaption: 'Video này không có phụ đề Việt hoặc Anh.',
+    noSpeech: 'Phụ đề của video này không có lời nói.',
     captionFailed: 'Chưa lấy được phụ đề. Hãy bật CC trên video.',
     noVideo: 'Mở một video để nghe thuyết minh.',
     ad: 'Đang có quảng cáo',
@@ -126,6 +127,7 @@
         loadingTrack = false;
         captionProblem = null;
         sentences = words ? TN.buildSentencesFromWords(words) : TN.buildSentences(lines);
+        if (!sentences.length) captionProblem = TEXT.noSpeech;
         if (TN.isLang(track, 'vi')) return;
         source = { track: track.id, kind: words || TN.looksUnpunctuated(lines) ? 'auto' : 'manual' };
         sentences = sentences.map((s) => ({ ...s, source: s.text, text: null }));

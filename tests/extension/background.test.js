@@ -28,3 +28,13 @@ test('dịch: chuyển nguyên yêu cầu, phân biệt các lỗi', async () =>
   assert.deepEqual(await translate(() => new Response('', { status: 503 })), { ok: false, error: 'unavailable' });
   assert.deepEqual(await translate(() => new Response('', { status: 400 })), { ok: false, error: 'rejected' });
 });
+
+test('chương trình bị treo thì coi như đã tắt, sau thời gian hợp lý', async (t) => {
+  const waits = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => { waits.push(ms); return AbortSignal.abort(new DOMException('', 'TimeoutError')); });
+  globalThis.fetch = async (url, { signal }) => { signal.throwIfAborted(); };
+  for (const message of [{ type: 'status' }, { type: 'speak', text: 'a' }, { type: 'translate', request: {} }]) {
+    assert.deepEqual(await ask(message), { ok: false, error: 'offline' });
+  }
+  assert.deepEqual(waits, [5000, 40000, 60000]);
+});

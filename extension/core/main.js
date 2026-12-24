@@ -27,13 +27,14 @@
     const mount = adapter.mountPoint();
     if (!mount) return;
     panel ??= TN.createPanel({
-      mount,
       settings,
+      site: adapter.site,
+      defaultStyle: adapter.defaultStyle,
       onToggle: (on) => (on ? session.start() : session.stop()),
       onChange: (patch) => { Object.assign(settings, patch); TN.saveSettings(chrome.storage.local, patch); },
       onOpen: () => api.status().then((s) => panel.setVoices(s.voices), () => {}),
     });
-    if (panel.host.parentElement !== mount) mount.append(panel.host);
+    panel.attach(mount);
     panel.host.hidden = adapter.state().videoId === null;
     panel.host.style.display = panel.host.hidden ? 'none' : '';
   };

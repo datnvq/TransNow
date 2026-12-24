@@ -1,11 +1,14 @@
 // Cầu nối duy nhất tới chương trình trên máy. Trang web không gọi thẳng được.
 const SERVER = 'http://127.0.0.1:8765';
 
+const WAIT_MS = { '/status': 5000, '/speak': 40000, '/translate': 60000 };
+
 async function post(path, body) {
   return fetch(SERVER + path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body ?? {}),
+    signal: AbortSignal.timeout(WAIT_MS[path]),
   });
 }
 
