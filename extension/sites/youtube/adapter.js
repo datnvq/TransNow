@@ -1,0 +1,52 @@
+(() => {
+  const TN = (globalThis.TN ??= {});
+  const TIMEOUT_MS = 8000;
+
+  TN.createYouTubeAdapter = (win) => {
+    let current = { videoId: null, ad: false, tracks: null };
+    const watchers = [];
+    const waiting = new Set();
+    const send = (message) => win.postMessage({ source: 'transnow', ...message }, '*');
+
+    win.addEventListener('message', (event) => {
+      if (event.source !== win || event.data?.source !== 'transnow') return;
+      const { type, videoId, ad, tracks, trackId, body } = event.data;
+      if (type === 'state') {
+        current = { videoId, ad, tracks };
+        watchers.forEach((fn) => fn());
+      }
+      if (type === 'caption') waiting.forEach((fn) => fn(videoId, trackId, body));
+    });
+    send({ type: 'hello' });
+
+    const restoreCaptions = () => send({ type: 'restore' });
+
+    return {
+      video: () => win.document.querySelector('#movie_player video'),
+      mountPoint: () => win.document.getElementById('movie_player'),
+      state: () => current,
+      onChange: (fn) => { watchers.push(fn); },
+      restoreCaptions,
+      loadTrack(track) {
+        const { videoId } = current;
+        return new Promise((resolve, reject) => {
+          let timer = null;
+          const finish = (settle, value) => {
+            win.clearTimeout(timer);
+            waiting.delete(onCaption);
+            restoreCaptions();
+            settle(value);
+          };
+          const onCaption = (forVideo, trackId, body) => {
+            if (forVideo !== videoId || trackId !== track.id) return;
+            const lines = TN.parseJson3(body);
+            if (lines.length) finish(resolve, lines);
+          };
+          timer = win.setTimeout(() => finish(reject, new Error('timeout')), TIMEOUT_MS);
+          waiting.add(onCaption);
+          send({ type: 'load', videoId, trackId: track.id });
+        });
+      },
+    };
+  };
+})();
