@@ -3,5 +3,37 @@
   "name": "TransNow",
   "version": "0.1.0",
   "description": "Thuyết minh tiếng Việt cho video web (dùng cá nhân).",
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAviNf4SRFXbQNYLUiwmvlHdarbsqb/aDGpyHeV7D4pAzjkcQrIPIiV6yTExfFTgsNh66ugBXmhGIPgm68LUHvFMzSl+dh0xmvlW0tCY1SIsWa/DdUDUZ8Eqs7aIgMke7dkr4AYmSxreXGh7kljJZ+kGw8Uo49+ltIBAGUCLXYWzqfv0vRG3hkwH0zN7ZiGmC1C4DjTHU2Vgs4Iibwnn/5kwSHBHQi2Ty1wPfuBBRF/+Zs/fht9mxV2dJGLqUWv5cDVYX5qhAkRNduJ2fH5VnFAeOLpMR21hr7b+mMOWC6edvozKH3l9UIHMt5uFTQGTLcqAICrMf8iOFa8wKfbdZruwIDAQAB"
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAviNf4SRFXbQNYLUiwmvlHdarbsqb/aDGpyHeV7D4pAzjkcQrIPIiV6yTExfFTgsNh66ugBXmhGIPgm68LUHvFMzSl+dh0xmvlW0tCY1SIsWa/DdUDUZ8Eqs7aIgMke7dkr4AYmSxreXGh7kljJZ+kGw8Uo49+ltIBAGUCLXYWzqfv0vRG3hkwH0zN7ZiGmC1C4DjTHU2Vgs4Iibwnn/5kwSHBHQi2Ty1wPfuBBRF/+Zs/fht9mxV2dJGLqUWv5cDVYX5qhAkRNduJ2fH5VnFAeOLpMR21hr7b+mMOWC6edvozKH3l9UIHMt5uFTQGTLcqAICrMf8iOFa8wKfbdZruwIDAQAB",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "http://127.0.0.1:8765/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "sites/youtube/page.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "core/main.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
 }
