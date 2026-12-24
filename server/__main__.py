@@ -9,6 +9,7 @@ import uvicorn
 
 from .app import create_app
 from .config import EXTENSION_ID, HOST, PORT
+from .listen.local import local_listener
 from .translate.local import local_translator
 from .voices.manager import VoiceManager
 from .voices.vieneu_voice import READY_FILE, VieNeuVoice
@@ -76,7 +77,7 @@ def main(port: int = PORT) -> int:
     voices = VoiceManager(VieNeuVoice(), WindowsVoice())
     voices.start()
     threading.Thread(target=announce, args=(voices,), daemon=True).start()
-    uvicorn.Server(uvicorn.Config(create_app(voices, local_translator()), log_level="warning")).run(sockets=[held])
+    uvicorn.Server(uvicorn.Config(create_app(voices, local_translator(), local_listener()), log_level="warning")).run(sockets=[held])
     return 0
 
 

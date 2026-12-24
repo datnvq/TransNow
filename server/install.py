@@ -1,4 +1,4 @@
-"""Tải phần mềm và mô hình dịch vào data/. Chạy từ run.bat, trước khi bật chương trình."""
+"""Tải phần mềm và các mô hình vào data/. Chạy từ run.bat, trước khi bật chương trình."""
 import hashlib
 import http.client
 import msvcrt
@@ -99,7 +99,7 @@ def main(downloads: list[Download], lock_file: Path) -> int:
         return 0
     with only_one(lock_file) as first:
         if not first:
-            print("Phần dịch đang được tải ở cửa sổ khác. Đạt có thể đóng cửa sổ này.", flush=True)
+            print("Phần nghe và dịch đang được tải ở cửa sổ khác. Đạt có thể đóng cửa sổ này.", flush=True)
             return BUSY
         return _download(missing_files(downloads))
 
@@ -107,19 +107,19 @@ def main(downloads: list[Download], lock_file: Path) -> int:
 def _download(missing: list[Download]) -> int:
     if not missing:
         return 0
-    print(f"Tải phần dịch trên máy, khoảng {gigabytes(sum(d.bytes for d in missing))}. Chỉ tải một lần.", flush=True)
+    print(f"Tải phần nghe và dịch trên máy, khoảng {gigabytes(sum(d.bytes for d in missing))}. Chỉ tải một lần.", flush=True)
     try:
         for d in missing:
             fetch(d, lambda have, d=d: print(f"\r  {d.path.name}: {100 * have // d.bytes}%", end="", flush=True))
             print(flush=True)
     except (OSError, http.client.HTTPException, DownloadError, zipfile.BadZipFile) as error:
-        print(f"\nChưa tải xong phần dịch: {error}.")
+        print(f"\nChưa tải xong phần nghe và dịch: {error}.")
         print("Video có phụ đề Việt vẫn dùng được. Mở lại run.bat khi có mạng để tải tiếp.", flush=True)
     return 0
 
 
 if __name__ == "__main__":
-    from .config import DATA_DIR, TRANSLATOR_FILES
+    from .config import DATA_DIR, LISTENER_FILES, TRANSLATOR_FILES
 
     sys.stdout.reconfigure(encoding="utf-8")
-    sys.exit(main(TRANSLATOR_FILES, DATA_DIR / "install.lock"))
+    sys.exit(main(TRANSLATOR_FILES + LISTENER_FILES, DATA_DIR / "install.lock"))

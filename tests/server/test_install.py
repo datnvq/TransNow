@@ -105,3 +105,14 @@ def test_nothing_to_download_ignores_the_lock(web, tmp_path):
     install.fetch(d, lambda _: None)
     with install.only_one(tmp_path / "lock"):
         assert install.main([d], tmp_path / "lock") == 0
+
+
+def test_pinned_listener_files_match_this_machine():
+    from server.config import LISTENER_FILES
+
+    assert len(LISTENER_FILES) == 5
+    if install.missing_files(LISTENER_FILES):
+        pytest.skip("chưa tải mô hình nghe")
+    for d in LISTENER_FILES:
+        with open(d.path, "rb") as file:
+            assert hashlib.file_digest(file, "sha256").hexdigest() == d.sha256, d.path.name

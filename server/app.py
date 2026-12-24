@@ -1,10 +1,14 @@
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
+from .listen.service import MAX_BYTES
+from .listen.service import MISSING as NO_LISTENER
+from .listen.service import ListenerUnavailable
 from .security import OnlyOwnExtension
 from .translate.runtime import MISSING, TranslatorUnavailable
 from .voices.manager import VoiceUnavailable
@@ -42,7 +46,7 @@ class TranslateRequest(BaseModel):
         return sentences
 
 
-def create_app(voices, translator=None) -> FastAPI:
+def create_app(voices, translator=None, listener=None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(OnlyOwnExtension)
 
@@ -53,7 +57,8 @@ def create_app(voices, translator=None) -> FastAPI:
     @app.post("/status")
     def status():
         state = translator.state() if translator else {"state": "missing", "message": MISSING}
-        return {**voices.status(), "translator": state}
+        hearing = listener.state() if listener else {"state": "missing", "message": NO_LISTENER}
+        return {**voices.status(), "translator": state, "listener": hearing}
 
     @app.post("/translate")
     def translate(request: TranslateRequest):
@@ -62,6 +67,19 @@ def create_app(voices, translator=None) -> FastAPI:
         try:
             return translator.translate(**request.model_dump())
         except TranslatorUnavailable as error:
+            raise HTTPException(503, str(error)) from error
+
+    @app.post("/listen")
+    async def listen(request: Request):
+        """Thân là PCM 16-bit, 16 kHz, một kênh, tối đa 30 giây."""
+        pcm = await request.body()
+        if not pcm or len(pcm) % 2 or len(pcm) > MAX_BYTES:
+            raise HTTPException(400, "Đoạn tiếng trống, hỏng hoặc quá dài.")
+        if listener is None:
+            raise HTTPException(503, NO_LISTENER)
+        try:
+            return await run_in_threadpool(listener.hear, pcm)
+        except ListenerUnavailable as error:
             raise HTTPException(503, str(error)) from error
 
     @app.post("/speak")
