@@ -1,10 +1,17 @@
-from fastapi import FastAPI, HTTPException, Response
-from pydantic import BaseModel
+from typing import Annotated, Literal
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
 
 from .security import OnlyOwnExtension
+from .translate.runtime import MISSING, TranslatorUnavailable
 from .voices.manager import VoiceUnavailable
 
 MAX_TEXT = 600
+Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT)]
+Name = Annotated[str, Field(min_length=1, max_length=200)]
 
 
 class SpeakRequest(BaseModel):
@@ -12,13 +19,50 @@ class SpeakRequest(BaseModel):
     voice: str | None = None
 
 
-def create_app(voices) -> FastAPI:
+class Sentence(BaseModel):
+    id: int
+    text: Text
+    ms: Annotated[int, Field(gt=0)]
+
+
+class TranslateRequest(BaseModel):
+    site: Name
+    video: Name
+    track: Name
+    kind: Literal["manual", "auto"]
+    style: Literal["course", "casual"]
+    before: Annotated[list[Text], Field(max_length=5)] = []
+    sentences: Annotated[list[Sentence], Field(min_length=1, max_length=20)]
+
+    @field_validator("sentences")
+    @classmethod
+    def ids_are_unique(cls, sentences):
+        if len({s.id for s in sentences}) != len(sentences):
+            raise ValueError("id bị trùng")
+        return sentences
+
+
+def create_app(voices, translator=None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(OnlyOwnExtension)
 
+    @app.exception_handler(RequestValidationError)
+    def bad_request(request: Request, error: RequestValidationError):
+        return JSONResponse({"detail": "Yêu cầu không đúng dạng."}, 400)
+
     @app.post("/status")
     def status():
-        return voices.status()
+        state = translator.state() if translator else {"state": "missing", "message": MISSING}
+        return {**voices.status(), "translator": state}
+
+    @app.post("/translate")
+    def translate(request: TranslateRequest):
+        if translator is None:
+            raise HTTPException(503, MISSING)
+        try:
+            return translator.translate(**request.model_dump())
+        except TranslatorUnavailable as error:
+            raise HTTPException(503, str(error)) from error
 
     @app.post("/speak")
     def speak(request: SpeakRequest):
