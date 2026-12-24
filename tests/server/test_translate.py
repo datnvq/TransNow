@@ -284,3 +284,9 @@ def test_translation_that_repeats_the_source_is_asked_again(make):
     replies = iter([f"{source} \u203a Muốn làm như vậy.", "Muốn làm như vậy."])
     r = make(FakeRuntime(lambda s: {k: next(replies) for k in s}))([source])
     assert r["translations"][0]["text"] == "Muốn làm như vậy."
+
+
+def test_warm_loads_the_model_without_translating(tmp_path):
+    runtime = FakeRuntime()
+    Translator(runtime, TranslationCache(tmp_path / "t.db"), "m").warm()
+    assert (runtime.ensured, runtime.asked) == (1, [])

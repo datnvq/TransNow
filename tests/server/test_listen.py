@@ -152,3 +152,17 @@ def test_without_a_listener_nothing_is_heard(headers):
     web = client(None, headers)
     assert web.post("/listen", content=SECOND).status_code == 503
     assert web.post("/status").json()["listener"]["state"] == "missing"
+
+
+def test_listening_starts_loading_the_translator(headers):
+    order = []
+
+    class Translator:
+        def warm(self):
+            order.append("warm")
+
+    ear = Listener(lambda: order.append("load") or FakeModel(), lambda: True)
+    web = TestClient(create_app(loaded(), Translator(), ear))
+    web.headers.update(headers)
+    assert web.post("/listen", content=SECOND).status_code == 200
+    assert order == ["warm", "load"]

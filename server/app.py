@@ -77,6 +77,8 @@ def create_app(voices, translator=None, listener=None) -> FastAPI:
             raise HTTPException(400, "Đoạn tiếng trống, hỏng hoặc quá dài.")
         if listener is None:
             raise HTTPException(503, NO_LISTENER)
+        if translator:
+            await run_in_threadpool(translator.warm)
         try:
             return await run_in_threadpool(listener.hear, pcm)
         except ListenerUnavailable as error:

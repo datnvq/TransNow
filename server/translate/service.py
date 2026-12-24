@@ -21,6 +21,10 @@ class Translator:
     def state(self) -> dict:
         return self._runtime.state()
 
+    def warm(self) -> None:
+        """Nạp mô hình trước, khi biết chắc sắp có câu cần dịch."""
+        self._runtime.ensure()
+
     def translate(self, site: str, video: str, track: str, kind: str, style: str, before: list[str], sentences: list[dict]) -> dict:
         scope = (site, video, track, style, ENGINE, self._model, prompts.VERSION)
         saved = self._cache.get(scope, [s["text"] for s in sentences])
