@@ -21,6 +21,7 @@
         "https://www.youtube.com/*"
       ],
       "js": [
+        "page/listen.js",
         "sites/youtube/page.js"
       ],
       "run_at": "document_start",
