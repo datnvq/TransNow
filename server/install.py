@@ -1,0 +1,94 @@
+"""Tải phần mềm và mô hình dịch vào data/. Chạy từ run.bat, trước khi bật chương trình."""
+import hashlib
+import sys
+import urllib.request
+import zipfile
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+CHUNK = 1 << 20
+
+
+class DownloadError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Download:
+    url: str
+    path: Path
+    bytes: int
+    sha256: str
+    unpack_to: Path | None = None
+
+    @property
+    def marker(self) -> Path:
+        """Zip đã giải nén thì bị xóa, nên cần một dấu để biết đã xong."""
+        return self.unpack_to / f".{self.path.name}.done"
+
+    def is_present(self) -> bool:
+        if self.unpack_to:
+            return self.marker.exists()
+        return self.path.exists() and self.path.stat().st_size == self.bytes
+
+
+def missing_files(downloads: list[Download]) -> list[Download]:
+    return [d for d in downloads if not d.is_present()]
+
+
+def fetch(download: Download, report: Callable[[int], None]) -> None:
+    part = download.path.with_name(download.path.name + ".part")
+    part.parent.mkdir(parents=True, exist_ok=True)
+    have = part.stat().st_size if part.exists() else 0
+    if have < download.bytes:
+        request = urllib.request.Request(download.url, headers={"User-Agent": "python"})
+        if have:
+            request.add_header("Range", f"bytes={have}-")
+        with urllib.request.urlopen(request, timeout=30) as response:
+            resumed = response.status == 206
+            have = have if resumed else 0
+            with open(part, "ab" if resumed else "wb") as out:
+                while chunk := response.read(CHUNK):
+                    out.write(chunk)
+                    have += len(chunk)
+                    report(have)
+        if have < download.bytes:
+            raise DownloadError("đứt mạng giữa chừng")
+    with open(part, "rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    if digest != download.sha256:
+        part.unlink()
+        raise DownloadError(f"{download.path.name} tải về bị sai")
+    part.replace(download.path)
+    if download.unpack_to:
+        with zipfile.ZipFile(download.path) as archive:
+            archive.extractall(download.unpack_to)
+        download.marker.touch()
+        download.path.unlink()
+
+
+def gigabytes(count: int) -> str:
+    return f"{count / 1e9:.1f} GB".replace(".", ",")
+
+
+def main(downloads: list[Download]) -> int:
+    missing = missing_files(downloads)
+    if not missing:
+        return 0
+    print(f"Tải phần dịch trên máy, khoảng {gigabytes(sum(d.bytes for d in missing))}. Chỉ tải một lần.", flush=True)
+    try:
+        for d in missing:
+            fetch(d, lambda have, d=d: print(f"\r  {d.path.name}: {100 * have // d.bytes}%", end="", flush=True))
+            print(flush=True)
+    except (OSError, DownloadError, zipfile.BadZipFile) as error:
+        print(f"\nChưa tải xong phần dịch: {error}.")
+        print("Video có phụ đề Việt vẫn dùng được. Mở lại run.bat khi có mạng để tải tiếp.", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    from .config import TRANSLATOR_FILES
+
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main(TRANSLATOR_FILES))
