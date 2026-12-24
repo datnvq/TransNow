@@ -42,3 +42,14 @@ test('không gửi lại câu đã dịch nằm giữa', () => {
 test('mỗi câu kèm thời gian tới câu sau', () => {
   assert.deepEqual(next({ sentences: make(2) }).sentences, [{ id: 0, text: 's0', ms: 4000 }, { id: 1, text: 's1', ms: 3800 }]);
 });
+test('id của câu không phải là vị trí', () => {
+  const s = [[7, 0], [3, 4000], [9, 9000]].map(([id, startMs]) => ({ id, startMs, endMs: startMs + 3000, source: `s${id}`, text: id === 7 ? 'v7' : null }));
+  const b = next({ sentences: s });
+  assert.deepEqual(b.before, ['s7']);
+  assert.deepEqual(b.sentences.map(({ id, ms }) => [id, ms]), [[3, 5000], [9, 3000]]);
+});
+test('còn câu sẽ tới thì câu cuối chưa phải là hết video', () => {
+  const s = make(12, 10);
+  assert.equal(next({ sentences: s, complete: false }), null);
+  assert.deepEqual(ids(next({ sentences: s })), [10, 11]);
+});

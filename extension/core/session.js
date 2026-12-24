@@ -52,6 +52,8 @@
       if (key !== lastStatus) { lastStatus = key; onStatus(status); }
     };
 
+    const byId = (id) => sentences.find((s) => s.id === id);
+
     const silence = () => {
       playTurn++;
       playing = null;
@@ -167,7 +169,7 @@
       api.translate({ site: adapter.site, video: videoId, ...source, style, ...batch }).then((reply) => {
         if (!current()) return;
         stale = false;
-        for (const { id, text } of reply.translations) sentences[id].text = text;
+        for (const { id, text } of reply.translations) byId(id).text = text;
         giveUp(reply.failed);
         if (server?.translator) server = { ...server, translator: { state: 'ready', message: '' } };
       }, (error) => {
@@ -210,7 +212,7 @@
 
     const forgetFarClips = (nowMs) => {
       if (clips.size <= MAX_CLIPS) return;
-      const distance = (id) => Math.abs(sentences[id].startMs - nowMs);
+      const distance = (id) => Math.abs(byId(id).startMs - nowMs);
       const far = [...clips.keys()].filter((id) => id !== playing?.id).reduce((a, b) => (distance(b) > distance(a) ? b : a));
       output.discard(clips.get(far).clip);
       clips.delete(far);
@@ -224,7 +226,7 @@
         done.add(next.id);
         if (next.action === 'skip') continue;
         const turn = ++playTurn;
-        playing = sentences[next.id];
+        playing = byId(next.id);
         const finish = () => { if (turn === playTurn) playing = null; };
         output.play(clips.get(next.id).clip, next.rate).then(finish, finish);
         return;
@@ -242,7 +244,7 @@
 
     // Giờ video không tin được quanh quảng cáo, nên câu ở phía trước không thể coi là đã đọc.
     const forgetAhead = (nowMs) => {
-      done = new Set([...done].filter((id) => failed.has(id) || sentences[id].startMs <= nowMs));
+      done = new Set([...done].filter((id) => failed.has(id) || byId(id).startMs <= nowMs));
     };
 
     const aheadSec = (nowMs, rate) => {
