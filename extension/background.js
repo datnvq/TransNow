@@ -1,13 +1,13 @@
 // Cầu nối duy nhất tới chương trình trên máy. Trang web không gọi thẳng được.
 const SERVER = 'http://127.0.0.1:8765';
 
-const WAIT_MS = { '/status': 5000, '/speak': 40000, '/translate': 28000 }; // quá 30 giây thì Edge có thể tắt cả phần nền
+const WAIT_MS = { '/status': 5000, '/speak': 40000, '/translate': 28000, '/listen': 28000 }; // quá 30 giây thì Edge có thể tắt cả phần nền
 
 async function post(path, body) {
   return fetch(SERVER + path, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
+    headers: { 'content-type': body instanceof Uint8Array ? 'application/octet-stream' : 'application/json' },
+    body: body instanceof Uint8Array ? body : JSON.stringify(body ?? {}),
     signal: AbortSignal.timeout(WAIT_MS[path]),
   });
 }
@@ -37,9 +37,14 @@ async function handle(message) {
       if (!response.ok) return { ok: false, error: response.status === 503 ? 'unavailable' : 'rejected' };
       return { ok: true, ...(await response.json()) };
     }
+    if (message.type === 'listen') {
+      const response = await post('/listen', Uint8Array.from(atob(message.pcmBase64), (c) => c.charCodeAt(0)));
+      if (!response.ok) return { ok: false, error: response.status === 503 ? 'unavailable' : 'rejected' };
+      return { ok: true, ...(await response.json()) };
+    }
   } catch (error) {
-    // Dịch quá lâu thì bỏ lô đó, vì chương trình vẫn đang chạy.
-    const slow = message.type === 'translate' && error.name === 'TimeoutError';
+    // Dịch hoặc nghe quá lâu thì bỏ đoạn đó, vì chương trình vẫn đang chạy.
+    const slow = ['translate', 'listen'].includes(message.type) && error.name === 'TimeoutError';
     return { ok: false, error: slow ? 'rejected' : 'offline' };
   }
   return { ok: false, error: 'unknown' };

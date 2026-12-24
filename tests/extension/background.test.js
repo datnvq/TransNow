@@ -38,3 +38,17 @@ test('chương trình bị treo thì coi như đã tắt, sau thời gian hợp 
   assert.deepEqual(await ask({ type: 'translate', request: {} }), { ok: false, error: 'rejected' });
   assert.deepEqual(waits, [5000, 40000, 28000]);
 });
+
+test('nghe: gửi byte thô, phân biệt các lỗi', async () => {
+  let sent;
+  const listen = (response) => { globalThis.fetch = async (url, options) => { sent = [url, options]; return response(); }; return ask({ type: 'listen', pcmBase64: 'AAH/fw==' }); };
+  const good = { words: [{ text: 'hi', ms: 5 }], english: true };
+  assert.deepEqual(await listen(() => Response.json(good)), { ok: true, ...good });
+  assert.equal(sent[0], 'http://127.0.0.1:8765/listen');
+  assert.equal(sent[1].headers['content-type'], 'application/octet-stream');
+  assert.deepEqual([...sent[1].body], [0, 1, 255, 127]);
+  assert.deepEqual(await listen(() => new Response('', { status: 503 })), { ok: false, error: 'unavailable' });
+  assert.deepEqual(await listen(() => new Response('', { status: 400 })), { ok: false, error: 'rejected' });
+  assert.deepEqual(await listen(() => { throw new DOMException('', 'TimeoutError'); }), { ok: false, error: 'rejected' });
+  assert.deepEqual(await listen(() => { throw new TypeError(''); }), { ok: false, error: 'offline' });
+});

@@ -9,6 +9,7 @@
     status: async () => (await ask({ type: 'status' })).status,
     speak: (text, voice) => ask({ type: 'speak', text, voice }),
     translate: (request) => ask({ type: 'translate', request }),
+    listen: (pcmBase64) => ask({ type: 'listen', pcmBase64 }),
   };
 
   const adapter = TN.createAdapter(window);

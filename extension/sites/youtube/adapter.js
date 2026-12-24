@@ -1,6 +1,7 @@
 (() => {
   const TN = (globalThis.TN ??= {});
   const TIMEOUT_MS = 8000;
+  const VIDEO = '#movie_player video';
 
   TN.createYouTubeAdapter = (win) => {
     let current = { videoId: null, ad: false, tracks: null };
@@ -28,9 +29,10 @@
     return {
       site: 'youtube',
       defaultStyle: 'course',
-      video: () => win.document.querySelector('#movie_player video'),
+      video: () => win.document.querySelector(VIDEO),
       mountPoint: () => win.document.getElementById('movie_player'),
       state: () => current,
+      audio: TN.createPageAudio(win, VIDEO),
       onChange: (fn) => { watchers.push(fn); },
       restoreCaptions,
       loadTrack(track) {

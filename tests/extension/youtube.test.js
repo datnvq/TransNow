@@ -1,6 +1,7 @@
 const { test, mock, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 require('../../extension/sites/youtube/json3.js');
+require('../../extension/core/page-audio.js');
 require('../../extension/sites/youtube/adapter.js');
 const { fakeYouTube, body, captionUrl } = require('./fake-youtube.js');
 const { TN } = globalThis;
@@ -180,4 +181,12 @@ test('sub tự động trả về mốc từng từ, sub tay thì không', async
   const auto = outcome(adapter.loadTrack({ id: 'a.en', lang: 'en', kind: 'auto' })); await pass(300);
   assert.deepEqual(auto.value.words, [{ startMs: 1000, text: 'auto words' }]);
   assert.deepEqual([adapter.site, adapter.defaultStyle], ['youtube', 'course']);
+});
+
+test('có phần nghe tiếng của đúng video chính', () => {
+  const { adapter, win } = setup();
+  const sent = [];
+  win.addEventListener('message', (e) => sent.push(e.data));
+  adapter.audio.start();
+  assert.deepEqual(sent, [{ source: 'transnow', type: 'audio:on', selector: '#movie_player video' }]);
 });
