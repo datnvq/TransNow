@@ -272,3 +272,15 @@ def test_locked_file_is_a_miss_not_an_error(tmp_path):
     assert cache.get(("a",) * 7, ["x"]) == {}
     cache.put(("a",) * 7, {"x": "y"})
     other.close()
+
+
+@pytest.mark.parametrize("raw", ['vi": "Chào bạn"', '"vi": "Chào bạn"}', 'vi: Chào bạn'])
+def test_leaked_json_around_a_translation_is_removed(make, raw):
+    assert make(FakeRuntime(lambda s: {k: raw for k in s}))()["translations"][0]["text"] == "Chào bạn"
+
+
+def test_translation_that_repeats_the_source_is_asked_again(make):
+    source = "want to do that like that."
+    replies = iter([f"{source} \u203a Muốn làm như vậy.", "Muốn làm như vậy."])
+    r = make(FakeRuntime(lambda s: {k: next(replies) for k in s}))([source])
+    assert r["translations"][0]["text"] == "Muốn làm như vậy."

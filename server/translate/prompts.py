@@ -30,6 +30,7 @@ AUTO = (
     "Fix them from context and add punctuation."
 )
 VIETNAMESE = re.compile("[àáâãèéêìíòóôõùúýăđĩũơưạ-ỹ]", re.IGNORECASE)
+LEAKED_JSON = re.compile(r'^"?vi"?\s*:\s*"?(.*?)"?\s*}?$', re.DOTALL)
 LOOP = re.compile(r"(\b\w.{0,39}?)(?:\W*\1){4,}", re.IGNORECASE)
 
 
@@ -78,7 +79,7 @@ def read(reply: str, sentences: list[dict]) -> dict[int, str]:
 
 def _clean(text: str) -> str:
     """Mô hình đôi khi thêm dấu thừa ở đầu câu, hoặc bọc cả câu trong ngoặc kép."""
-    text = " ".join(text.split()).lstrip(":-–— ")
+    text = LEAKED_JSON.sub(r"\1", " ".join(text.split())).lstrip(":-–— ")
     if len(text) > 1 and text[0] + text[-1] in ('""', "“”") and not re.search('["“”]', text[1:-1]):
         text = text[1:-1].strip()
     return text
@@ -89,6 +90,8 @@ def _usable(text: str, source: str) -> bool:
         return False
     if LOOP.search(text):
         return False
+    if len(source.split()) >= 5 and source.lower() in text.lower():
+        return False  # chép lại câu tiếng Anh rồi mới dịch
     # Từ có sẵn trong câu gốc không chứng tỏ gì: tiếng Anh cũng có "café".
     known = set(re.findall(r"\w+", source.lower()))
     new = [w for w in re.findall(r"\w+", text.lower()) if w not in known]
