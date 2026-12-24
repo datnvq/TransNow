@@ -242,3 +242,20 @@ test('trang không có video thì nhắc mở video', async () => {
   await h.run(300);
   assert.equal(h.last().text, 'Mở một video để nghe thuyết minh.');
 });
+
+test('video mới còn giữ giờ của video cũ rồi vào quảng cáo: vẫn đọc từ đầu', async () => {
+  const h = setup({ lines: { V1: linesOf('A', 60), V2: linesOf('B', 60) } }); h.session.start();
+  h.seek(80); await h.run(1000);
+  h.site.videoId = 'V2'; await h.run(500);
+  h.site.ad = true; h.seek(0); await h.run(3000);
+  h.site.ad = false; h.seek(0); await h.run(3500);
+  assert.deepEqual(h.spoken.filter((x) => x.startsWith('B')).slice(-2), ['B0.', 'B1.']);
+  assert.ok(h.last().aheadSec <= 12);
+});
+
+test('tua vào giữa câu: vẫn báo đúng số giây đã có sẵn', async () => {
+  const h = setup(); h.session.start();
+  await h.run(500);
+  h.video.readyState = 2; h.seek(12.5); await h.run(1500);
+  assert.equal(h.last().aheadSec, 11); // câu 13 giây tới 23 giây
+});

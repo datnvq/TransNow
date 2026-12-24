@@ -149,10 +149,15 @@
       done = new Set();
     };
 
-    const aheadSec = (nowMs) => {
+    // Giờ video không tin được quanh quảng cáo, nên câu ở phía trước không thể coi là đã đọc.
+    const forgetAhead = (nowMs) => {
+      done = new Set([...done].filter((id) => sentences[id].startMs <= nowMs));
+    };
+
+    const aheadSec = (nowMs, rate) => {
       let end = nowMs;
       for (const s of sentences) {
-        if (s.endMs <= nowMs) continue;
+        if (s.endMs <= nowMs || nowMs - s.startMs > TN.MAX_LATE_MS * rate) continue; // đã qua hoặc sẽ bị bỏ
         if (!clips.has(s.id) && !done.has(s.id)) break;
         end = s.endMs;
       }
@@ -170,12 +175,11 @@
         last = null;
         return report('loading', TEXT.ad);
       }
-      inAd = false;
-
       checkServer();
       loadCaptions(site.tracks);
       const nowMs = video.currentTime * 1000;
       const rate = video.playbackRate || 1;
+      if (inAd) { inAd = false; forgetAhead(nowMs); }
       if (sentences) noticeJump(video, nowMs);
 
       if (captionProblem) return report('error', captionProblem);
@@ -190,7 +194,7 @@
       if (playing && !moving && !held) { held = true; output.pause(); }
       if (playing && moving && held) { held = false; output.resume(); }
       if (moving && !playing) speakDue(nowMs, rate);
-      return report('reading', TEXT.reading, { aheadSec: aheadSec(nowMs), sentence: playing });
+      return report('reading', TEXT.reading, { aheadSec: aheadSec(nowMs, rate), sentence: playing });
     };
 
     return {

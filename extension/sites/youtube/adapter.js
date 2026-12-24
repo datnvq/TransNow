@@ -49,4 +49,5 @@
       },
     };
   };
+  TN.createAdapter = TN.createYouTubeAdapter; // lõi chung chỉ biết tên này
 })();

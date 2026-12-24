@@ -31,6 +31,15 @@
         "https://www.youtube.com/*"
       ],
       "js": [
+        "sites/youtube/json3.js",
+        "sites/youtube/adapter.js",
+        "core/tracks.js",
+        "core/sentences.js",
+        "core/schedule.js",
+        "core/session.js",
+        "core/audio.js",
+        "core/settings.js",
+        "core/panel.js",
         "core/main.js"
       ],
       "run_at": "document_start"
