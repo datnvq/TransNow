@@ -162,18 +162,20 @@
       }
     };
 
+    const startHearing = () => {
+      hearing = TN.createHearing();
+      sentences = [];
+      source = { track: HEARD_TRACK, kind: 'auto' };
+      adapter.audio.start();
+    };
+
     const loadCaptions = (tracks) => {
       if (sentences || loadingTrack || !tracks || clock.now() < captionRetryAt) return;
       const track = TN.pickTrack(tracks);
       if (!track) {
         if (!adapter.audio) captionProblem = TEXT.noCaption;
         else if (tracks.some((t) => t.kind === 'auto')) captionProblem = TEXT.notEnglish; // tiếng Anh thì đã được chọn
-        else {
-          hearing = TN.createHearing();
-          sentences = [];
-          source = { track: HEARD_TRACK, kind: 'auto' };
-          adapter.audio.start();
-        }
+        else startHearing();
         return;
       }
       const turn = videoTurn;
@@ -190,6 +192,7 @@
       }, () => {
         if (turn !== videoTurn) return;
         loadingTrack = false;
+        if (adapter.audio) { startHearing(); return; } // có phụ đề mà trang không giao nội dung
         captionProblem = TEXT.captionFailed;
         captionRetryAt = clock.now() + CAPTION_RETRY_MS;
       });

@@ -218,8 +218,8 @@ test('chưa biết track thì chờ, không báo lỗi', async () => {
   assert.deepEqual(h.spoken, ['A0.']);
 });
 
-test('không lấy được phụ đề thì báo rồi thử lại', async () => {
-  const h = setup(); h.failLoad = 1; h.session.start();
+test('trang không cho nghe tiếng: không lấy được phụ đề thì báo rồi thử lại', async () => {
+  const h = setup({ canHear: false }); h.failLoad = 1; h.session.start();
   await h.run(1000);
   assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chưa lấy được phụ đề. Hãy bật CC trên video.']);
   await h.run(11000);
@@ -651,4 +651,20 @@ test('một đoạn cứ hỏng mãi thì bỏ qua để nghe tiếp', async () 
     assert.equal(first, tries, error);
     assert.ok(h.listens.length > first);
   }
+});
+
+test('có phụ đề mà trang không giao nội dung thì chuyển sang nghe tiếng', async () => {
+  const h = setup({ tracks: [{ id: 'a.en', lang: 'en', kind: 'auto' }] }); h.failLoad = 99; h.session.start(); await h.run(12000);
+  assert.deepEqual([h.loads.length, h.audioStarts], [1, 1]);
+  assert.ok(h.spoken.length > 0);
+  assert.equal(h.batches[0].track, 'audio:parakeet-v2');
+  assert.ok(!h.statuses.some((s) => s.kind === 'error'));
+  h.failLoad = 0; h.site.videoId = 'V2'; await h.run(1500);
+  assert.deepEqual([h.loads.at(-1), h.audioStops], ['V2', 1], 'video sau lại thử phụ đề trước');
+});
+test('lấy phụ đề hỏng sau khi đã đổi video thì không nghe nhầm', async () => {
+  let fail; const h = setup({ lines: { V1: new Promise((_, no) => { fail = no; }), V2: linesOf('B') } }); h.session.start(); await h.run(500);
+  h.site.videoId = 'V2'; await h.run(500); fail(new Error('timeout')); await h.run(2000);
+  assert.equal(h.audioStarts, 0);
+  assert.equal(h.last().kind, 'reading');
 });

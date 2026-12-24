@@ -17,6 +17,7 @@
         watchers.forEach((fn) => fn());
       }
       if (type === 'caption') waiting.forEach((fn) => fn(videoId, trackId, body));
+      if (type === 'caption-empty') waiting.forEach((fn) => fn(videoId, trackId, null));
     });
     send({ type: 'hello' });
 
@@ -53,6 +54,7 @@
           cancelLoad = () => { close(); reject(new Error('cancelled')); };
           const onCaption = (forVideo, trackId, body) => {
             if (forVideo !== videoId || trackId !== track.id) return;
+            if (body === null) { finish(reject, new Error('empty')); return; }
             const lines = TN.parseJson3(body);
             if (lines.length) finish(resolve, { lines, words: track.kind === 'auto' ? TN.parseJson3Words(body) : null });
           };

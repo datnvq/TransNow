@@ -3,6 +3,7 @@
 (() => {
   const POLL_MS = 250;
   const RETRY_MS = 3000;
+  const EMPTY_LIMIT = 2; // YouTube có lúc trả 200 mà không có nội dung, kể cả cho trình phát của nó
 
   const send = (message) => window.postMessage({ source: 'transnow', ...message }, '*');
   const isCaption = (url) => String(url).includes('/api/timedtext');
@@ -15,9 +16,11 @@
   };
 
   const captured = new Map();
+  const emptied = new Map(); // track -> số lần trả rỗng
   const keep = (url, text) => {
     const key = keyOf(url);
     if (key && text) captured.set(key, text);
+    else if (key) emptied.set(key, (emptied.get(key) ?? 0) + 1);
   };
 
   const originalFetch = window.fetch;
@@ -62,12 +65,12 @@
     }));
   };
 
-  let wanted = null; // {videoId, trackId, triedAt}
+  let wanted = null; // {videoId, trackId, waited, total}
   let before = null; // CC của người xem trước khi ta đụng vào
 
   const chooseTrack = (track) => {
     const p = player();
-    const list = p.getOption('captions', 'tracklist');
+    const list = p.getOption('captions', 'tracklist', { includeAsr: true }); // mặc định thiếu phụ đề tự động
     if (!list?.length) {
       p.loadModule('captions');
       return false;
@@ -100,6 +103,15 @@
       wanted = null;
       return;
     }
+    const empties = emptied.get(track.key) ?? 0;
+    const giveUp = () => {
+      emptied.delete(track.key); // lần bấm Bật sau được thử lại
+      send({ type: 'caption-empty', videoId, trackId: track.id });
+      wanted = null;
+    };
+    if (!ad) wanted.total += POLL_MS;
+    // Trả rỗng rồi thì trình phát có khi không xin lại nữa, nên một lần rỗng mà im cũng thôi.
+    if (empties >= EMPTY_LIMIT || (empties && wanted.total > RETRY_MS)) { giveUp(); return; }
     wanted.waited += POLL_MS;
     if (ad || wanted.waited < RETRY_MS) return;
     if (chooseTrack(track)) wanted.waited = 0;
@@ -111,7 +123,7 @@
     const videoId = currentVideo();
     if (videoId !== lastVideo) {
       lastVideo = videoId;
-      for (const key of captured.keys()) if (!key.startsWith(`${videoId}|`)) captured.delete(key);
+      for (const kept of [captured, emptied]) for (const key of kept.keys()) if (!key.startsWith(`${videoId}|`)) kept.delete(key);
     }
     const ad = Boolean(player()?.classList.contains('ad-showing'));
     tracks = readTracks(videoId);
@@ -125,7 +137,7 @@
     if (event.source !== window || event.data?.source !== 'transnow') return;
     const { type, videoId, trackId } = event.data;
     if (type === 'hello') lastState = '';
-    if (type === 'load') wanted = { videoId, trackId, waited: RETRY_MS };
+    if (type === 'load') wanted = { videoId, trackId, waited: RETRY_MS, total: 0 };
     if (type === 'restore') quietly(restore);
   });
   window.setInterval(() => quietly(poll), POLL_MS);

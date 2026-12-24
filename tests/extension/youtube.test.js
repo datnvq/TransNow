@@ -190,3 +190,52 @@ test('có phần nghe tiếng của đúng video chính', () => {
   adapter.audio.start();
   assert.deepEqual(sent, [{ source: 'transnow', type: 'audio:on', selector: '#movie_player video' }]);
 });
+
+test('YouTube trả phụ đề rỗng hai lần thì báo ngay, không đợi đủ 8 giây', async () => {
+  const { adapter, vi, request, player } = setup({ answer: false });
+  await pass(300);
+  const r = outcome(adapter.loadTrack(vi)); await pass(500);
+  request('V1', 'vi', ''); request('V1', 'en', ''); await pass(500);
+  assert.equal(r.state, 'pending');
+  request('V1', 'vi', ''); await pass(300);
+  assert.deepEqual([r.state, r.message, player.ccOn], ['failed', 'empty', false]);
+});
+
+test('đã thấy rỗng từ trước mà trình phát không xin lại thì đợi khoảng 3 giây rồi thôi', async () => {
+  const { adapter, vi, request, go, player } = setup({ answer: false });
+  await pass(300); request('V1', 'vi', '');
+  const r = outcome(adapter.loadTrack(vi)); await pass(2500);
+  assert.equal(r.state, 'pending');
+  await pass(1500);
+  assert.deepEqual([r.state, r.message], ['failed', 'empty']);
+  go('V2'); player.pendingLoad(); await pass(300);
+  const other = outcome(adapter.loadTrack(vi)); await pass(4500);
+  assert.equal(other.state, 'pending', 'video khác thì tính lại từ đầu');
+});
+test('đã thấy rỗng từ trước nhưng xin lại thì có: vẫn dùng phụ đề', async () => {
+  const { adapter, vi, request } = setup();
+  await pass(300); request('V1', 'vi', '');
+  const r = outcome(adapter.loadTrack(vi)); await pass(1000);
+  assert.equal(r.state, 'done');
+});
+
+test('đã thấy rỗng mà trình phát không có danh sách phụ đề: vẫn chỉ đợi khoảng 3 giây', async () => {
+  const { adapter, vi, request, movie } = setup({ answer: false });
+  movie.loadModule = () => {};
+  await pass(300); request('V1', 'vi', '');
+  const r = outcome(adapter.loadTrack(vi)); await pass(2500);
+  assert.equal(r.state, 'pending');
+  await pass(1500);
+  assert.deepEqual([r.state, r.message], ['failed', 'empty']);
+});
+
+test('chỉ có phụ đề tự động và CC đang tắt: vẫn lấy được', async () => {
+  for (const tracks of [[['en', 'asr']], [['en', ''], ['en', 'asr']]]) {
+    const { adapter, player } = setup({ tracks });
+    await pass(300);
+    const r = outcome(adapter.loadTrack({ id: 'a.en', lang: 'en', kind: 'auto' })); await pass(1000);
+    assert.equal(r.state, 'done');
+    assert.ok(r.value.words.length);
+    assert.equal(player.ccOn, false);
+  }
+});

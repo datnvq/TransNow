@@ -27,7 +27,7 @@ Chrome cũng làm tương tự tại `chrome://extensions`, nhưng chưa thử t
 
 Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây để nạp mô hình. Video đã dịch rồi thì xem lại không phải dịch lại. Không dịch gì trong 5 phút thì card đồ họa được trả lại.
 
-**Video không có phụ đề:** chương trình nghe trước phần tiếng mà YouTube đã tải sẵn, nên giọng đọc vẫn khớp video.
+**Video không có phụ đề, hoặc YouTube không giao nội dung phụ đề:** chương trình nghe trước phần tiếng mà YouTube đã tải sẵn, nên giọng đọc vẫn khớp video.
 - Vài câu trong 10 đến 30 giây đầu có thể bị bỏ, vì chưa kịp chuẩn bị. Muốn nghe đủ thì tua về đầu.
 - Nghe có thể sai, nhất là khi nhạc to hoặc nhiều người nói cùng lúc.
 - Tiếng chỉ nằm trong bộ nhớ và không rời khỏi máy. Chương trình không lưu tiếng, chỉ lưu bản dịch.
@@ -49,7 +49,6 @@ Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây �
 | Phụ đề của video này không có lời nói | Phụ đề chỉ có chú thích như [âm nhạc]. Chọn video khác. |
 | Chưa có mô hình dịch | Đóng `run.bat` rồi mở lại khi có mạng để tải. |
 | Không nạp được mô hình dịch | Đóng game hoặc phần mềm nặng đang dùng card đồ họa. Chương trình tự thử lại. |
-| Chưa lấy được phụ đề | Bấm nút CC trên video rồi đợi khoảng 10 giây. Chưa được thì tải lại trang. |
 | Đang dùng giọng An của Windows | VieNeu bị lỗi. Đóng `run.bat` rồi mở lại. |
 
 Không thấy nút TransNow: tải lại trang YouTube. Vừa sửa mã tiện ích: bấm nút tải lại của nó trong `edge://extensions`, rồi tải lại trang.

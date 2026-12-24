@@ -33,10 +33,12 @@ function fakeYouTube({ videoId = 'V1', tracks = [['vi', ''], ['en', '']], ccOn =
         languageCode: lang, kind: kind || undefined, vssId: `${kind ? 'a' : ''}.${lang}`, baseUrl: captionUrl(player.loaded, lang, kind ? `&kind=${kind}` : '') })) } } : undefined,
     }),
     loadModule: () => { player.moduleLoaded = true; },
-    getOption: (m, name) => (name === 'track' ? player.track : player.moduleLoaded ? player.tracks.map(([languageCode, kind]) => ({ languageCode, kind })) : undefined),
+    // Như trình phát thật: không xin includeAsr thì danh sách thiếu phụ đề tự động.
+    getOption: (m, name, opts) => (name === 'track' ? player.track : player.moduleLoaded
+      ? player.tracks.filter(([, kind]) => kind !== 'asr' || opts?.includeAsr).map(([languageCode, kind]) => ({ languageCode, kind })) : undefined),
     setOption: (m, name, t) => {
       player.track = t; player.ccOn = Boolean(t.languageCode); player.selections.push(t.languageCode ?? null);
-      if (t.languageCode && answer) request(player.loaded, t.languageCode, body(`${player.loaded}-${t.languageCode}`));
+      if (t.languageCode && answer) request(player.loaded, t.languageCode, body(`${player.loaded}-${t.languageCode}`), t.kind ? `&kind=${t.kind}` : '');
     },
   };
   const button = { getAttribute: () => String(player.ccOn), click: () => { player.ccOn = !player.ccOn; } };
