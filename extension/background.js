@@ -1,7 +1,7 @@
 // Cầu nối duy nhất tới chương trình trên máy. Trang web không gọi thẳng được.
 const SERVER = 'http://127.0.0.1:8765';
 
-const WAIT_MS = { '/status': 5000, '/speak': 40000, '/translate': 60000 };
+const WAIT_MS = { '/status': 5000, '/speak': 40000, '/translate': 28000 }; // quá 30 giây thì Edge có thể tắt cả phần nền
 
 async function post(path, body) {
   return fetch(SERVER + path, {
@@ -37,8 +37,10 @@ async function handle(message) {
       if (!response.ok) return { ok: false, error: response.status === 503 ? 'unavailable' : 'rejected' };
       return { ok: true, ...(await response.json()) };
     }
-  } catch {
-    return { ok: false, error: 'offline' };
+  } catch (error) {
+    // Dịch quá lâu thì bỏ lô đó, vì chương trình vẫn đang chạy.
+    const slow = message.type === 'translate' && error.name === 'TimeoutError';
+    return { ok: false, error: slow ? 'rejected' : 'offline' };
   }
   return { ok: false, error: 'unknown' };
 }

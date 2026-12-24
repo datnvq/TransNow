@@ -1,13 +1,17 @@
 """Tải phần mềm và mô hình dịch vào data/. Chạy từ run.bat, trước khi bật chương trình."""
 import hashlib
+import http.client
+import msvcrt
 import sys
 import urllib.request
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 CHUNK = 1 << 20
+BUSY = 2  # run.bat dừng lại khi gặp mã này
 
 
 class DownloadError(Exception):
@@ -72,8 +76,35 @@ def gigabytes(count: int) -> str:
     return f"{count / 1e9:.1f} GB".replace(".", ",")
 
 
-def main(downloads: list[Download]) -> int:
-    missing = missing_files(downloads)
+@contextmanager
+def only_one(lock_file: Path) -> Iterator[bool]:
+    """Hai cửa sổ cùng tải sẽ ghi đè lên nhau. Windows tự nhả khóa khi cửa sổ bị đóng."""
+    lock_file.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_file, "a+b") as file:
+        file.seek(0)
+        try:
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError:
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            file.seek(0)
+            msvcrt.locking(file.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def main(downloads: list[Download], lock_file: Path) -> int:
+    if not missing_files(downloads):
+        return 0
+    with only_one(lock_file) as first:
+        if not first:
+            print("Phần dịch đang được tải ở cửa sổ khác. Đạt có thể đóng cửa sổ này.", flush=True)
+            return BUSY
+        return _download(missing_files(downloads))
+
+
+def _download(missing: list[Download]) -> int:
     if not missing:
         return 0
     print(f"Tải phần dịch trên máy, khoảng {gigabytes(sum(d.bytes for d in missing))}. Chỉ tải một lần.", flush=True)
@@ -81,14 +112,14 @@ def main(downloads: list[Download]) -> int:
         for d in missing:
             fetch(d, lambda have, d=d: print(f"\r  {d.path.name}: {100 * have // d.bytes}%", end="", flush=True))
             print(flush=True)
-    except (OSError, DownloadError, zipfile.BadZipFile) as error:
+    except (OSError, http.client.HTTPException, DownloadError, zipfile.BadZipFile) as error:
         print(f"\nChưa tải xong phần dịch: {error}.")
         print("Video có phụ đề Việt vẫn dùng được. Mở lại run.bat khi có mạng để tải tiếp.", flush=True)
     return 0
 
 
 if __name__ == "__main__":
-    from .config import TRANSLATOR_FILES
+    from .config import DATA_DIR, TRANSLATOR_FILES
 
     sys.stdout.reconfigure(encoding="utf-8")
-    sys.exit(main(TRANSLATOR_FILES))
+    sys.exit(main(TRANSLATOR_FILES, DATA_DIR / "install.lock"))

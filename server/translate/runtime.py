@@ -149,7 +149,7 @@ class LlamaRuntime:
             self._kill()
             self._state, self._message = "off", ""
 
-    def chat(self, messages: list[dict], schema: dict | None, max_tokens: int, **options) -> str:
+    def chat(self, messages: list[dict], schema: dict | None, max_tokens: int, seconds: float = CHAT_SECONDS, **options) -> str:
         with self._lock:
             if self._state != "ready":
                 raise TranslatorUnavailable(self._message or LOADING)
@@ -158,7 +158,7 @@ class LlamaRuntime:
         body = {**options, "messages": messages, "max_tokens": max_tokens}
         if schema:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "reply", "schema": schema}}
-        connection = http.client.HTTPConnection(HOST, port, timeout=CHAT_SECONDS)
+        connection = http.client.HTTPConnection(HOST, port, timeout=seconds)
         try:
             headers = {"Content-Type": "application/json", "Authorization": f"Bearer {key}"}
             connection.request("POST", "/v1/chat/completions", json.dumps(body), headers)

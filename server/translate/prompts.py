@@ -29,7 +29,8 @@ AUTO = (
     "The subtitles come from speech recognition: there is no punctuation and some words are misheard. "
     "Fix them from context and add punctuation."
 )
-VIETNAMESE = re.compile(r"[À-ỹ]")
+VIETNAMESE = re.compile("[àáâãèéêìíòóôõùúýăđĩũơưạ-ỹ]", re.IGNORECASE)
+LOOP = re.compile(r"(\b\w.{0,39}?)(?:\W*\1){4,}", re.IGNORECASE)
 
 
 def build(kind: str, style: str, before: list[str], sentences: list[dict]) -> tuple[list[dict], dict, int]:
@@ -86,4 +87,9 @@ def _clean(text: str) -> str:
 def _usable(text: str, source: str) -> bool:
     if not text or len(text) > min(MAX_TEXT, 4 * len(source) + 40):
         return False
-    return len(source.split()) < 4 or bool(VIETNAMESE.search(text))
+    if LOOP.search(text):
+        return False
+    # Từ có sẵn trong câu gốc không chứng tỏ gì: tiếng Anh cũng có "café".
+    known = set(re.findall(r"\w+", source.lower()))
+    new = [w for w in re.findall(r"\w+", text.lower()) if w not in known]
+    return len(source.split()) < 4 or any(VIETNAMESE.search(w) for w in new)

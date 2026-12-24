@@ -33,8 +33,8 @@ test('chương trình bị treo thì coi như đã tắt, sau thời gian hợp 
   const waits = [];
   t.mock.method(AbortSignal, 'timeout', (ms) => { waits.push(ms); return AbortSignal.abort(new DOMException('', 'TimeoutError')); });
   globalThis.fetch = async (url, { signal }) => { signal.throwIfAborted(); };
-  for (const message of [{ type: 'status' }, { type: 'speak', text: 'a' }, { type: 'translate', request: {} }]) {
-    assert.deepEqual(await ask(message), { ok: false, error: 'offline' });
-  }
-  assert.deepEqual(waits, [5000, 40000, 60000]);
+  for (const message of [{ type: 'status' }, { type: 'speak', text: 'a' }]) assert.deepEqual(await ask(message), { ok: false, error: 'offline' });
+  // Dịch quá lâu thì bỏ lô đó: chương trình vẫn đang chạy, và gửi lại chỉ lặp mãi.
+  assert.deepEqual(await ask({ type: 'translate', request: {} }), { ok: false, error: 'rejected' });
+  assert.deepEqual(waits, [5000, 40000, 28000]);
 });

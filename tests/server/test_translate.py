@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import threading
 import time
 
@@ -210,3 +211,64 @@ def test_stray_marks_around_a_translation_are_removed(make, raw):
 def test_quotes_inside_a_translation_stay(make):
     text = 'Họ hỏi: "Có nhớ không?"'
     assert make(FakeRuntime(lambda s: {k: text for k in s}))()["translations"][0]["text"] == text
+
+
+@pytest.mark.parametrize("bad", ["The café is open now", "the café is open right now", "Привет как у вас дела"])
+def test_english_with_accents_and_loops_are_dropped(make, bad):
+    assert make(FakeRuntime(lambda s: {k: bad for k in s}))(["The café is open now"])["failed"] == [5]
+
+
+def test_endless_repetition_is_dropped(make):
+    source = "It was a really long and winding story about a town that nobody remembers any more."
+    assert make(FakeRuntime(lambda s: {k: "Nó rất là " + "rất là " * 20 for k in s}))([source])["failed"] == [5]
+    assert make(FakeRuntime(lambda s: {k: "Không, không, không! Xa lắm lắm lắm." for k in s}))([source], video="W")["failed"] == []
+
+
+def test_whole_request_stays_under_the_time_a_browser_waits(make, monkeypatch):
+    clock = [0.0]
+    monkeypatch.setattr("server.translate.service.time.monotonic", lambda: clock[0])
+    waits = []
+
+    class Slow(FakeRuntime):
+        def chat(self, messages, schema, max_tokens, seconds, **options):
+            waits.append(seconds)
+            clock[0] += min(seconds, 15)
+            return "{}"
+
+    assert make(Slow())()["failed"] == [5]
+    assert waits == [25, 10]
+    waits.clear()
+
+    class Stuck(Slow):
+        def chat(self, messages, schema, max_tokens, seconds, **options):
+            waits.append(seconds)
+            clock[0] += seconds
+            raise TranslatorUnavailable("timed out")
+
+    assert make(Stuck())()["failed"] == [5]
+    assert waits == [25]
+
+
+def test_damaged_file_is_set_aside(tmp_path):
+    file = tmp_path / "t.db"
+    file.write_bytes(b"not a database" * 100)
+    cache = TranslationCache(file)
+    cache.put(("a",) * 7, {"x": "y"})
+    assert cache.get(("a",) * 7, ["x"]) == {"x": "y"}
+    assert (tmp_path / "t.db.hong").exists()
+
+
+def test_unusable_file_still_translates(tmp_path):
+    (tmp_path / "t.db").mkdir()
+    cache = TranslationCache(tmp_path / "t.db")
+    cache.put(("a",) * 7, {"x": "y"})
+    assert cache.get(("a",) * 7, ["x"]) == {"x": "y"}
+
+
+def test_locked_file_is_a_miss_not_an_error(tmp_path):
+    cache = TranslationCache(tmp_path / "t.db")
+    other = sqlite3.connect(tmp_path / "t.db", isolation_level=None)
+    other.execute("BEGIN EXCLUSIVE")
+    assert cache.get(("a",) * 7, ["x"]) == {}
+    cache.put(("a",) * 7, {"x": "y"})
+    other.close()

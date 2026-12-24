@@ -82,7 +82,26 @@ def test_unpacks_zip_and_removes_it(web, tmp_path):
 
 def test_no_network_still_lets_the_program_start(tmp_path, capsys):
     d = Download(url="http://127.0.0.1:9/f", path=tmp_path / "a", bytes=2_000_000_000, sha256="0")
-    assert install.main([d]) == 0
+    assert install.main([d], tmp_path / "lock") == 0
     out = capsys.readouterr().out
     assert "2,0 GB" in out
     assert "phụ đề Việt vẫn dùng được" in out
+
+
+def test_second_window_leaves_the_running_download_alone(web, tmp_path, monkeypatch, capsys):
+    lock = tmp_path / "lock"
+    d = item(web, tmp_path / "a.gguf")
+    with install.only_one(lock) as first:
+        assert first
+        assert install.main([d], lock) == install.BUSY
+        assert web.ranges == []
+    assert "cửa sổ khác" in capsys.readouterr().out
+    assert install.main([d], lock) == 0
+    assert d.path.exists()
+
+
+def test_nothing_to_download_ignores_the_lock(web, tmp_path):
+    d = item(web, tmp_path / "a.gguf")
+    install.fetch(d, lambda _: None)
+    with install.only_one(tmp_path / "lock"):
+        assert install.main([d], tmp_path / "lock") == 0

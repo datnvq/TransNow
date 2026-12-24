@@ -6,6 +6,8 @@
   const FULL = 10;
   const QUICK = 3; // lô nhỏ khi sắp hết, để sớm có tiếng
   const BEFORE = 3;
+  const MIN_MS = 500; // hai người nói cùng lúc thì hai câu có cùng mốc giờ
+  const MAX_TEXT = 600; // giới hạn của chương trình trên máy
 
   // Lô câu cần dịch kế tiếp, tính từ chỗ đang xem. Mọi khoảng là thời gian xem thật.
   TN.nextBatch = ({ nowMs, rate, sentences, failed }) => {
@@ -19,9 +21,9 @@
     if (waitMs >= LOW_MS && pending.length < FULL && !reachesEnd) return null;
 
     return {
-      before: sentences.slice(Math.max(0, first.id - BEFORE), first.id).map((s) => s.source),
+      before: sentences.slice(Math.max(0, first.id - BEFORE), first.id).map((s) => s.source.slice(0, MAX_TEXT)),
       sentences: pending.slice(0, waitMs < URGENT_MS ? QUICK : FULL).map((s) => ({
-        id: s.id, text: s.source, ms: Math.round((sentences[s.id + 1]?.startMs ?? s.endMs) - s.startMs),
+        id: s.id, text: s.source.slice(0, MAX_TEXT), ms: Math.max(MIN_MS, Math.round((sentences[s.id + 1]?.startMs ?? s.endMs) - s.startMs)),
       })),
     };
   };

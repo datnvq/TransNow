@@ -25,6 +25,7 @@ if errorlevel 1 (
 )
 
 "%PY%" -m server.install
+if errorlevel 2 goto stop
 
 "%PY%" -m server
 if errorlevel 1 goto stop

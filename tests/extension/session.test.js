@@ -27,6 +27,8 @@ function setup({ lines = { V1: linesOf('A'), V2: linesOf('B') }, tracks = [VI] }
     status: async () => { h.asked = (h.asked ?? 0) + 1; if (h.offline) throw new Error('offline'); return { translator: { state: h.translator, message: h.translatorMessage ?? '' }, ...h.server }; },
     translate: async (request) => {
       h.batches.push(request);
+      assert.ok(request.sentences.length <= 20 && request.before.length <= 5);
+      if (request.sentences.some((s) => !(s.ms > 0) || !s.text || s.text.length > 600)) throw new Error('rejected');
       if (h.offline) throw new Error('offline');
       if (h.translator !== 'ready') throw new Error({ reject: 'rejected', stale: 'unknown' }[h.translator] ?? 'unavailable');
       if (h.holdBatch) await new Promise((r) => h.heldBatches.push(r));
@@ -456,4 +458,19 @@ test('phần nền của tiện ích còn là bản cũ: báo cách tải lại,
   const h = english(); h.translator = 'stale'; h.session.start();
   await h.run(3000);
   assert.deepEqual([h.last().kind, h.last().text], ['error', 'Tiện ích vừa được cập nhật. Hãy bấm nút tải lại của TransNow trong edge://extensions, rồi tải lại trang.']);
+});
+
+test('hai người nói cùng lúc: không câu nào bị mất', async () => {
+  const lines = linesOf('A', 12); lines.splice(1, 0, { ...lines[0], text: 'Cung luc.' });
+  const h = setup({ tracks: [EN], lines: { V1: lines } }); h.session.start();
+  await h.run(3000);
+  assert.ok(h.batches[0].sentences.every((s) => s.ms >= 500));
+  assert.ok(h.requests.includes('dich A1.') && h.requests.includes('dich A2.'));
+});
+
+test('một câu quá dài không kéo cả lô bị bỏ', async () => {
+  const lines = linesOf('A', 12); lines[1] = { ...lines[1], text: `${'x'.repeat(700)}.` };
+  const h = setup({ tracks: [EN], lines: { V1: lines } }); h.session.start();
+  await h.run(5000);
+  assert.ok(h.requests.includes('dich A0.') && h.requests.includes('dich A2.'));
 });

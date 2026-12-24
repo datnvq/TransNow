@@ -157,3 +157,11 @@ def test_child_dies_when_the_window_is_closed(tmp_path):
     parent.kill()
     parent.wait()
     assert until(lambda: not alive(pid))
+
+
+def test_chat_gives_up_after_the_given_time(start):
+    r = ready(start())
+    before = time.monotonic()
+    with pytest.raises(TranslatorUnavailable):
+        r.chat([{"role": "user", "content": "slow"}], None, 5, seconds=0.2)
+    assert time.monotonic() - before < 0.8

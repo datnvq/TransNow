@@ -1,9 +1,12 @@
+import time
+
 from . import prompts
 from .cache import TranslationCache
 from .runtime import TranslatorUnavailable
 
 ENGINE = "local"
 TRIES = 2
+TOTAL_SECONDS = 25  # Edge có thể tắt phần nền của tiện ích khi đợi quá 30 giây
 
 
 class Translator:
@@ -26,10 +29,12 @@ class Translator:
         if left:
             self._runtime.ensure()
             self._require_ready()
+        deadline = time.monotonic() + TOTAL_SECONDS
         for _ in range(TRIES):
-            if not left:
+            seconds = deadline - time.monotonic()
+            if not left or seconds <= 0:
                 break
-            found = self._ask(kind, style, before, left)
+            found = self._ask(kind, style, before, left, seconds)
             self._cache.put(scope, {s["text"]: found[s["id"]] for s in left if s["id"] in found})
             texts |= found
             left = [s for s in left if s["id"] not in found]
@@ -43,10 +48,10 @@ class Translator:
         if state["state"] != "ready":
             raise TranslatorUnavailable(state["message"])
 
-    def _ask(self, kind: str, style: str, before: list[str], sentences: list[dict]) -> dict[int, str]:
+    def _ask(self, kind: str, style: str, before: list[str], sentences: list[dict], seconds: float) -> dict[int, str]:
         messages, schema, max_tokens = prompts.build(kind, style, before, sentences)
         try:
-            return prompts.read(self._runtime.chat(messages, schema, max_tokens, **self._options), sentences)
+            return prompts.read(self._runtime.chat(messages, schema, max_tokens, seconds=seconds, **self._options), sentences)
         except TranslatorUnavailable:
             self._require_ready()  # mô hình còn sống thì chỉ là một lần trả lời hỏng
             return {}
