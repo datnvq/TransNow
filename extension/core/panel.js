@@ -12,7 +12,7 @@
     .open:focus-visible { opacity: 1 !important; outline: 2px solid #fff; }
     .panel { position: absolute; z-index: 1; top: 54px; right: 12px; width: 300px; max-height: calc(100% - 70px); overflow: auto; box-sizing: border-box; pointer-events: auto;
       padding: 14px; border-radius: 12px; background: rgba(15,15,15,.94); }
-    .panel[hidden], .caption[hidden], .style[hidden], .notice:empty { display: none; }
+    .panel[hidden], .caption[hidden], .notice:empty { display: none; }
     .toggle { width: 100%; padding: 9px; border: 0; border-radius: 8px; background: #3ecf6a; color: #06210f; font-weight: 600; cursor: pointer; }
     .toggle[aria-pressed=true] { background: #444; color: #fff; }
     .status { margin: 10px 0 0; } .status[data-kind=error] { color: #ff9b9b; } .notice { margin: 4px 0 0; color: #f5c542; font-size: 13px; }
@@ -20,6 +20,7 @@
     label > select, label > input[type=range] { grid-column: 1 / -1; width: 100%; box-sizing: border-box; }
     select { padding: 6px; border-radius: 6px; border: 1px solid #555; background: #222; color: #fff; }
     input[type=range] { accent-color: #3ecf6a; } input[type=checkbox] { accent-color: #3ecf6a; width: 18px; height: 18px; }
+    .hint { grid-column: 1 / -1; color: #bbb; font-size: 12px; }
     .caption { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); width: max-content; max-width: 80%; padding: 6px 12px; border-radius: 6px;
       background: rgba(0,0,0,.78); font-size: 20px; text-align: center; }`;
   const HTML = `
@@ -27,7 +28,7 @@
     <section class="panel" aria-label="TransNow" hidden>
       <button class="toggle" type="button" aria-pressed="false">Bật thuyết minh</button>
       <p class="status" role="status">Đang tắt</p><p class="notice"></p>
-      <label class="style" hidden>Kiểu dịch<select name="style"><option value="course">Khóa học</option><option value="casual">Giải trí</option></select></label>
+      <label>Kiểu dịch<select name="style"><option value="course">Khóa học</option><option value="casual">Giải trí</option></select><span class="hint"></span></label>
       <label>Giọng<select name="voice"></select></label>
       <label>Tốc độ giọng<output></output><input type="range" name="voiceRate" min="0.8" max="1.5" step="0.05"></label>
       <label>Âm lượng giọng<output></output><input type="range" name="voiceVolume" min="0" max="1" step="0.05"></label>
@@ -35,6 +36,10 @@
       <label>Hiện phụ đề Việt<input type="checkbox" name="showSubtitle"></label>
     </section>
     <div class="caption" hidden></div>`;
+
+  TN.styleHint = (kind, translating) => (kind === 'reading' && !translating
+    ? 'Video này có sẵn phụ đề Việt nên không cần dịch.'
+    : 'Áp dụng khi video phải dịch từ tiếng Anh.');
 
   // Trang có thể thay cả khung trình phát, nên phải theo dõi chuột ở khung đang dùng.
   TN.followMouse = (wake) => {
@@ -80,6 +85,7 @@
       if (label) label.textContent = input.name === 'voiceRate' ? `${input.valueAsNumber.toFixed(2)}x` : `${Math.round(input.valueAsNumber * 100)}%`;
     };
 
+    $('.hint').textContent = TN.styleHint('off', false);
     showVoices(voices);
     for (const input of root.querySelectorAll('input')) {
       if (input.type === 'checkbox') input.checked = settings[input.name];
@@ -117,7 +123,7 @@
       setStatus({ kind, text, aheadSec, sentence, translating, voices: list, notice }) {
         if (list.length) showVoices(list);
         open.dataset.kind = kind;
-        if (kind !== 'off') $('.style').hidden = !translating;
+        $('.hint').textContent = TN.styleHint(kind, translating);
         $('.status').dataset.kind = kind;
         $('.status').textContent = kind === 'reading' ? `${text} · sẵn ${aheadSec} giây` : text;
         $('.notice').textContent = kind === 'reading' ? notice : '';

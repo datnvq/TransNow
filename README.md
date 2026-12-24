@@ -27,7 +27,7 @@ Chrome cũng làm tương tự tại `chrome://extensions`, nhưng chưa thử t
 
 Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây để nạp mô hình. Video đã dịch rồi thì xem lại không phải dịch lại. Không dịch gì trong 5 phút thì card đồ họa được trả lại.
 
-**Kiểu dịch** trong bảng chỉ hiện khi video đang được dịch:
+**Kiểu dịch** trong bảng có tác dụng khi video phải dịch từ tiếng Anh, và nhớ riêng cho từng trang web:
 - **Khóa học:** sát nghĩa, giữ thuật ngữ tiếng Anh. Đây là mặc định trên YouTube.
 - **Giải trí:** văn nói, ngắn gọn, hợp với phim.
 
