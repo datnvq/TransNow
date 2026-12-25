@@ -2,7 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 let listener;
-globalThis.chrome = { runtime: { onMessage: { addListener: (fn) => { listener = fn; } } } };
+let reloads = 0; const stored = {};
+globalThis.chrome = {
+  runtime: { onMessage: { addListener: (fn) => { listener = fn; } }, getManifest: () => ({ version: '1.0.0' }), reload: () => { reloads++; } },
+  storage: { local: { get: async (key) => ({ [key]: stored[key] }), set: async (values) => { Object.assign(stored, values); } } },
+};
 require('../../extension/background.js');
 const ask = (message) => new Promise((resolve) => { assert.equal(listener(message, {}, resolve), true); });
 const speakWith = (response) => { globalThis.fetch = async () => response(); return ask({ type: 'speak', text: 'a', voice: 'b' }); };
@@ -51,4 +55,19 @@ test('nghe: gửi byte thô, phân biệt các lỗi', async () => {
   assert.deepEqual(await listen(() => new Response('', { status: 400 })), { ok: false, error: 'rejected' });
   assert.deepEqual(await listen(() => { throw new DOMException('', 'TimeoutError'); }), { ok: false, error: 'slow' });
   assert.deepEqual(await listen(() => { throw new TypeError(''); }), { ok: false, error: 'offline' });
+});
+
+test('thư mục có bản khác thì tự tải lại, mỗi bản chỉ thử một lần', async () => {
+  const statusFrom = async (extension) => {
+    globalThis.fetch = async () => Response.json({ ready: true, extension });
+    assert.equal((await ask({ type: 'status' })).ok, true);
+    await new Promise((r) => setTimeout(r, 5));
+    return reloads;
+  };
+  assert.equal(await statusFrom('1.0.0'), 0);
+  assert.equal(await statusFrom(undefined), 0); // chương trình bản cũ
+  assert.equal(await statusFrom(null), 0);
+  assert.equal(await statusFrom('1.1.0'), 1);
+  assert.equal(await statusFrom('1.1.0'), 1); // tải lại rồi mà vẫn khác: không lặp mãi
+  assert.equal(await statusFrom('1.2.0'), 2);
 });

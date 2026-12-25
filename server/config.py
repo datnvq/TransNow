@@ -9,6 +9,7 @@ EXTENSION_ID = "dcdmcdclbgclnljcdekfddoljadglhjd"  # suy ra từ "key" trong ext
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+MANIFEST = ROOT / "extension" / "manifest.json"
 
 LLAMA_DIR = DATA_DIR / "llama"
 _LLAMA = "https://github.com/ggml-org/llama.cpp/releases/download/b13683/"

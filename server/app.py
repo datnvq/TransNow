@@ -1,3 +1,4 @@
+import json
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -6,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
+from .config import MANIFEST
 from .listen.service import MAX_BYTES
 from .listen.service import MISSING as NO_LISTENER
 from .listen.service import ListenerUnavailable
@@ -47,9 +49,17 @@ class TranslateRequest(BaseModel):
         return sentences
 
 
+def extension_version() -> str | None:
+    try:
+        return json.loads(MANIFEST.read_text(encoding="utf-8"))["version"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
 def create_app(voices, translator=None, listener=None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(OnlyOwnExtension)
+    extension = extension_version()  # đọc một lần: sửa mã khi đang chạy thì chưa ảnh hưởng tiện ích
 
     @app.exception_handler(RequestValidationError)
     def bad_request(request: Request, error: RequestValidationError):
@@ -59,7 +69,7 @@ def create_app(voices, translator=None, listener=None) -> FastAPI:
     def status():
         state = translator.state() if translator else {"state": "missing", "message": MISSING}
         hearing = listener.state() if listener else {"state": "missing", "message": NO_LISTENER}
-        return {**voices.status(), "translator": state, "listener": hearing}
+        return {**voices.status(), "translator": state, "listener": hearing, "extension": extension}
 
     @app.post("/translate")
     def translate(request: TranslateRequest):

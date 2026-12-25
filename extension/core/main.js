@@ -6,6 +6,7 @@
     return reply;
   };
   const api = {
+    outdated: () => !chrome.runtime?.id, // tiện ích đã tải lại, trang này còn giữ bản cũ
     status: async () => (await ask({ type: 'status' })).status,
     speak: (text, voice) => ask({ type: 'speak', text, voice }),
     translate: (request) => ask({ type: 'translate', request }),

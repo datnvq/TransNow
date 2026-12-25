@@ -28,6 +28,7 @@ function setup({ lines = { V1: linesOf('A'), V2: linesOf('B') }, tracks = [VI], 
   };
   if (!canHear) delete adapter.audio;
   const api = {
+    outdated: () => Boolean(h.outdated),
     status: async () => { h.asked = (h.asked ?? 0) + 1; if (h.offline) throw new Error('offline'); return { translator: { state: h.translator, message: h.translatorMessage ?? '' }, ...h.server }; },
     listen: async (pcm) => {
       h.listens.push([pcm.fromMs, pcm.toMs]);
@@ -188,7 +189,7 @@ test('mất chương trình: dừng, báo rõ, có lại thì đọc tiếp', as
   const h = setup(); h.session.start();
   await h.run(1500);
   h.offline = true; await h.run(4000);
-  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chương trình chưa bật. Hãy bấm đúp run.bat.']);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chương trình chưa bật. Hãy bấm đúp biểu tượng TransNow trên màn hình nền.']);
   const count = h.spoken.length;
   await h.run(4000);
   assert.equal(h.spoken.length, count);
@@ -334,7 +335,7 @@ test('tắt chương trình khi video đang tạm dừng: vẫn báo', async () 
   await h.run(1500);
   h.video.paused = true; await h.run(1000);
   h.offline = true; await h.run(11000);
-  assert.equal(h.last().text, 'Chương trình chưa bật. Hãy bấm đúp run.bat.');
+  assert.equal(h.last().text, 'Chương trình chưa bật. Hãy bấm đúp biểu tượng TransNow trên màn hình nền.');
 });
 
 test('giọng đang đọc vẫn dừng theo video khi chương trình đang nạp lại', async () => {
@@ -602,7 +603,7 @@ test('phần nghe chưa dùng được: hiện lời của chương trình, rồ
 });
 test('chương trình tắt rồi bật lại khi đang nghe', async () => {
   const h = deaf(); h.session.start(); h.offline = true; await h.run(2000);
-  assert.match(h.last().text, /run.bat/);
+  assert.match(h.last().text, /chưa bật/);
   h.offline = false; await h.run(12000);
   assert.ok(h.spoken.length > 0);
 });
@@ -691,4 +692,14 @@ test('phụ đề Hàn không lấy được thì báo rồi thử lại, không
   assert.deepEqual([h.last().text, h.audioStarts], ['Chưa lấy được phụ đề. Hãy tải lại trang.', 0]);
   await h.run(12000);
   assert.equal(h.last().kind, 'reading');
+});
+
+test('tiện ích tự cập nhật giữa chừng: ngừng đọc và bảo tải lại trang', async () => {
+  const h = setup(); h.session.start(); await h.run(2500);
+  assert.equal(h.last().kind, 'reading');
+  const spoken = h.spoken.length;
+  h.outdated = true; await h.run(6000);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'TransNow vừa được cập nhật. Hãy tải lại trang.']);
+  assert.equal(h.spoken.length, spoken);
+  assert.ok(h.stops > 0);
 });

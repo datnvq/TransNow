@@ -50,7 +50,20 @@ async function handle(message) {
   return { ok: false, error: 'unknown' };
 }
 
+// Tiện ích cài từ thư mục không tự cập nhật: thấy thư mục có bản khác thì tự tải lại.
+// Mỗi bản chỉ thử một lần, vì Edge có thể đang dùng một thư mục khác với chương trình.
+async function updateTo(version) {
+  if (!version || version === chrome.runtime.getManifest().version) return;
+  const { triedVersion } = await chrome.storage.local.get('triedVersion');
+  if (triedVersion === version) return;
+  await chrome.storage.local.set({ triedVersion: version });
+  chrome.runtime.reload();
+}
+
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  handle(message).then(reply);
+  handle(message).then((answer) => {
+    reply(answer);
+    return updateTo(answer.status?.extension);
+  });
   return true;
 });

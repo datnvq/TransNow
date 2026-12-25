@@ -21,7 +21,7 @@
   const SILENT_MS = 10000;
 
   const TEXT = {
-    offline: 'Chương trình chưa bật. Hãy bấm đúp run.bat.',
+    offline: 'Chương trình chưa bật. Hãy bấm đúp biểu tượng TransNow trên màn hình nền.',
     voiceLoading: 'Đang nạp giọng đọc',
     voiceBroken: 'Giọng đọc bị lỗi. Hãy đóng run.bat rồi mở lại.',
     captionLoading: 'Đang lấy phụ đề',
@@ -33,6 +33,7 @@
     ad: 'Đang có quảng cáo',
     reading: 'Đang đọc',
     translating: 'Đang dịch trên máy',
+    updated: 'TransNow vừa được cập nhật. Hãy tải lại trang.',
     staleExtension: 'Tiện ích vừa được cập nhật. Hãy bấm nút tải lại của TransNow trong edge://extensions, rồi tải lại trang.',
     translatorLoading: 'Đang nạp mô hình dịch',
     listening: 'Đang nghe tiếng của video',
@@ -374,6 +375,10 @@
 
     const tick = () => {
       if (timer === null) return;
+      if (api.outdated()) {
+        if (playing) silence();
+        return report('error', TEXT.updated);
+      }
       const site = adapter.state();
       const video = adapter.video();
       if (site.videoId !== videoId) openVideo(site.videoId);

@@ -85,3 +85,15 @@ def test_two_starts_at_once_say_already_running(capsys, monkeypatch):
     finally:
         server.should_exit = True
         thread.join()
+
+
+def test_status_tells_the_extension_version_on_disk_at_start(make_client, headers, tmp_path, monkeypatch):
+    manifest = tmp_path / "manifest.json"
+    monkeypatch.setattr("server.app.MANIFEST", manifest)
+    ask = lambda client: client.post("/status", headers=headers).json()["extension"]
+    assert ask(make_client(loaded())) is None
+    manifest.write_text('{"version": "9.8.7"}', encoding="utf-8")
+    client = make_client(loaded())
+    manifest.write_text('{"version": ', encoding="utf-8")  # đang sửa dở thì tiện ích chưa được tải lại
+    assert ask(client) == "9.8.7"
+    assert ask(make_client(loaded())) is None

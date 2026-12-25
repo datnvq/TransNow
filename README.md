@@ -9,10 +9,10 @@ Phần dịch cần card NVIDIA còn trống khoảng 3,5 GB bộ nhớ. Phần 
 ## Cài lần đầu
 
 1. Cài Python 3.10 trở lên, nếu chưa có: `winget install Python.Python.3.13`
-2. Bấm đúp `run.bat`. Lần đầu nó tải thư viện, giọng đọc, mô hình nghe và mô hình dịch, chiếm khoảng 8 GB. Mất mạng giữa chừng thì mở lại để tải tiếp. Đợi tới khi hiện "Sẵn sàng".
-3. Mở Edge, vào `edge://extensions`.
-4. Bật **Developer mode** (Chế độ nhà phát triển).
-5. Bấm **Load unpacked** (Tải tiện ích đã giải nén), chọn thư mục `extension` trong thư mục này.
+2. Bấm đúp `cai-dat.bat`. Nó tải thư viện, giọng đọc, mô hình nghe và mô hình dịch, chiếm khoảng 8 GB, rồi tạo biểu tượng **TransNow** trên màn hình nền. Mất mạng giữa chừng thì mở lại để tải tiếp.
+3. Làm theo hai bước hiện trong cửa sổ đó để thêm tiện ích vào Edge. Địa chỉ và đường dẫn thư mục đã được chép sẵn, chỉ cần dán.
+
+Trình duyệt không cho chương trình tự cài tiện ích, nên bước 3 phải làm tay một lần. Đừng chuyển hay xóa thư mục TransNow sau khi cài.
 
 Tiện ích phải có ID `dcdmcdclbgclnljcdekfddoljadglhjd`. ID khác thì chương trình sẽ từ chối.
 
@@ -44,7 +44,8 @@ Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây �
 
 | Bảng báo | Cách xử lý |
 |---|---|
-| Chương trình chưa bật | Bấm đúp `run.bat`. Video tự đọc tiếp, không cần tải lại trang. |
+| Chương trình chưa bật | Bấm đúp biểu tượng TransNow. Video tự đọc tiếp, không cần tải lại trang. |
+| TransNow vừa được cập nhật | Tải lại trang. |
 | Video này không có phụ đề Việt, Anh, Hàn, Trung hoặc Nhật | Chọn bài học khác. |
 | Chưa lấy được phụ đề, hoặc danh sách phụ đề | Tải lại trang rồi bật lại. |
 | Video này không nói tiếng Anh | Hiện chỉ nghe được tiếng Anh. Chọn video khác. |
@@ -57,7 +58,9 @@ Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây �
 | Không nạp được mô hình dịch | Đóng game hoặc phần mềm nặng đang dùng card đồ họa. Chương trình tự thử lại. |
 | Đang dùng giọng An của Windows | VieNeu bị lỗi. Đóng `run.bat` rồi mở lại. |
 
-Không thấy nút TransNow: tải lại trang. Vừa sửa mã tiện ích: bấm nút tải lại của nó trong `edge://extensions`, rồi tải lại trang.
+Không thấy nút TransNow: tải lại trang. 
+
+**Cập nhật:** sửa mã tiện ích thì tăng `version` trong `extension/manifest.json`. Mở lại chương trình, tiện ích sẽ tự tải lại khi Đạt mở bảng hoặc bật thuyết minh; sau đó tải lại trang video. Mỗi phiên bản chỉ tự tải lại một lần.
 
 ## Ghi công
 

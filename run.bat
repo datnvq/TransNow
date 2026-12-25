@@ -27,12 +27,14 @@ if errorlevel 1 (
 "%PY%" -m server.install
 if errorlevel 2 goto stop
 
+if "%~1"=="cai-dat" "%PY%" -m server.guide
+
 "%PY%" -m server
 if errorlevel 1 goto stop
 exit /b 0
 
 :failed
-echo Cài đặt bị lỗi. Kiểm tra mạng rồi mở lại run.bat.
+echo Cài đặt bị lỗi. Kiểm tra mạng rồi mở lại file này.
 :stop
 echo.
 pause
