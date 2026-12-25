@@ -165,3 +165,20 @@ def test_chat_gives_up_after_the_given_time(start):
     with pytest.raises(TranslatorUnavailable):
         r.chat([{"role": "user", "content": "slow"}], None, 5, seconds=0.2)
     assert time.monotonic() - before < 0.8
+
+
+def test_idle_time_can_change(start):
+    r = ready(start(idle_seconds=0.4))
+    r.set_idle(float("inf"))
+    time.sleep(0.9)
+    assert r.state()["state"] == "ready"
+    r.set_idle(0.4)
+    assert until(is_state(r, "off"))
+
+
+def test_asking_again_keeps_it_loaded(start):
+    r = ready(start(idle_seconds=0.8))
+    for _ in range(4):
+        time.sleep(0.4)
+        r.ensure()
+    assert r.state()["state"] == "ready"

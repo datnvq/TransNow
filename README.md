@@ -25,7 +25,14 @@ Chrome cũng làm tương tự tại `chrome://extensions`, nhưng chưa thử t
 
 **Bấm X** thì TransNow vẫn chạy ngầm, cạnh đồng hồ: bấm biểu tượng đó để mở lại cửa sổ. **Tắt hẳn** bằng nút trong cửa sổ, hoặc bấm chuột phải vào biểu tượng cạnh đồng hồ. Mỗi lúc chỉ có một bản chạy, bấm biểu tượng lần nữa chỉ hiện lại cửa sổ đang có.
 
-Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây để nạp mô hình. Video đã dịch rồi thì xem lại không phải dịch lại. Không dịch gì trong 5 phút thì card đồ họa được trả lại.
+Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây để nạp mô hình. Video đã dịch rồi thì xem lại không phải dịch lại. 
+
+**Nạp sẵn dịch và nghe:** mở app là nạp luôn, không cần mở video. Chọn kiểu trong cửa sổ TransNow:
+- **Luôn sẵn sàng:** giữ tới khi tắt hẳn, chiếm thêm khoảng 0,7 đến 1 GB RAM và 3,5 GB card đồ họa.
+- **Tự động** (mặc định): không dùng 15 phút thì nhả bộ nhớ, mở một video cần dịch thì nạp lại.
+- **Tiết kiệm:** không dùng 15 phút thì nhả, mở bảng TransNow trên video mới nạp lại.
+
+**Giải phóng bộ nhớ** nhả ngay phần dịch và nghe, nên bấm trước khi chơi game. Giọng đọc vẫn giữ, muốn trả hết thì chọn **Tắt hẳn**.
 
 **Udemy:** chỉ dùng phụ đề có sẵn của bài học, không cần bật CC. Bài không có phụ đề Việt, Anh, Hàn, Trung hoặc Nhật thì không thuyết minh được, vì video Udemy thường khóa bản quyền.
 

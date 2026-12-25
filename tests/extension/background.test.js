@@ -78,3 +78,12 @@ test('cho chương trình biết phiên bản tiện ích đang chạy', async (
   await ask({ type: 'status' });
   assert.deepEqual(sent, { version: '1.0.0' });
 });
+
+test('báo cho chương trình khi mở video hoặc bảng', async () => {
+  let sent;
+  globalThis.fetch = async (url, options) => { sent = [url, JSON.parse(options.body)]; return Response.json({ ok: true }); };
+  assert.deepEqual(await ask({ type: 'opened', event: 'video', need: 'listen' }), { ok: true });
+  assert.deepEqual(sent, ['http://127.0.0.1:8765/opened', { event: 'video', need: 'listen' }]);
+  globalThis.fetch = async () => { throw new TypeError(''); };
+  assert.deepEqual(await ask({ type: 'opened', event: 'video', need: 'listen' }), { ok: false, error: 'offline' });
+});

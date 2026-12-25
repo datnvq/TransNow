@@ -13,6 +13,7 @@ from .__main__ import ALREADY_RUNNING, hold_port, why_port_is_held
 from .app import create_app
 from .config import DATA_DIR, EXTENSION_ID, HOST, PORT
 from .listen.local import local_listener
+from .preload import Preloader
 from .translate.local import local_translator
 from .voices.manager import VoiceManager
 from .voices.vieneu_voice import READY_FILE, VieNeuVoice
@@ -94,9 +95,11 @@ def run(held: socket.socket) -> None:
 
     first_time = not READY_FILE.exists()
     voices, translator, listener = VoiceManager(VieNeuVoice(), WindowsVoice()), local_translator(), local_listener()
-    app = create_app(voices, translator, listener, on_show=lambda: window.show())
+    preloader = Preloader(voices, translator, listener, DATA_DIR / "settings.json")
+    app = create_app(voices, translator, listener, on_show=lambda: window.show(), on_opened=preloader.opened)
     window = Window(
         lambda: describe(voices.status(), translator.state(), listener.state(), app.state.extension_seen, first_time),
+        preloader,
         on_quit=lambda: os._exit(0),  # Windows tắt llama-server theo
     )
     server = uvicorn.Server(uvicorn.Config(app, log_config=None))
@@ -111,6 +114,7 @@ def run(held: socket.socket) -> None:
         os._exit(1)
 
     voices.start()
+    preloader.start()
     threading.Thread(target=serve, daemon=True).start()
     window.run()
 

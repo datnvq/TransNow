@@ -13,13 +13,18 @@ ICON = ROOT / "assets" / "transnow.ico"
 BACK, CARD, TEXT, SOFT, GREEN = "#0f0f0f", "#1b1b1b", "#ffffff", "#a8a8a8", "#3ecf6a"
 COLORS = {"ready": GREEN, "loading": "#f5c542", "error": "#ff5b5b", "off": "#777777"}
 FONT = "Segoe UI"
+MODES = [
+    ("always", "Luôn sẵn sàng", "Nhanh nhất, luôn chiếm nhiều bộ nhớ"),
+    ("auto", "Tự động", "Nghỉ 15 phút thì nhả, mở video thì nạp lại"),
+    ("saver", "Tiết kiệm", "Nghỉ 15 phút thì nhả, mở bảng TransNow mới nạp lại"),
+]
 REFRESH_MS = 500
 QUEUE_MS = 60
 
 
 class Window:
-    def __init__(self, view: Callable[[], dict], on_quit: Callable):
-        self._view, self._on_quit = view, on_quit
+    def __init__(self, view: Callable[[], dict], preloader, on_quit: Callable):
+        self._view, self._preloader, self._on_quit = view, preloader, on_quit
         self._todo: queue.SimpleQueue[Callable] = queue.SimpleQueue()  # Tk chỉ được dùng từ luồng chính
         self._last = None
         self._told = False
@@ -77,13 +82,30 @@ class Window:
             value.grid(row=line, column=1, sticky="w", pady=px(4))
             self._rows.append((name, value))
 
+        choices = tk.Frame(main, bg=CARD, padx=px(14), pady=px(8))
+        choices.pack(fill="x", pady=(px(10), 0))
+        self._label(choices, 10, SOFT, text="Nạp sẵn dịch và nghe").pack(fill="x", pady=(0, px(2)))
+        self._mode = tk.StringVar(root, self._preloader.mode)
+        for mode, name, hint in MODES:
+            tk.Radiobutton(
+                choices, text=name, value=mode, variable=self._mode, command=lambda: self._preloader.set_mode(self._mode.get()),
+                bg=CARD, fg=TEXT, selectcolor=BACK, activebackground=CARD, activeforeground=TEXT, font=(FONT, 10),
+                anchor="w", bd=0, highlightthickness=0, padx=0, pady=0, cursor="hand2",
+            ).pack(fill="x", pady=(px(4), 0))
+            self._label(choices, 8, SOFT, text=hint).pack(fill="x", padx=(px(20), 0))
+
         sites = tk.Frame(main, bg=BACK)
         sites.pack(fill="x", pady=(px(14), px(8)))
         sites.columnconfigure((0, 1), weight=1, uniform="b")
         for column, (text, url) in enumerate([("Mở YouTube", "https://www.youtube.com/"), ("Mở Udemy", "https://www.udemy.com/")]):
             button = self._button(sites, text, lambda url=url: open_in_edge(url), GREEN, "#06210f")
             button.grid(row=0, column=column, sticky="ew", padx=(0, px(4)) if column == 0 else (px(4), 0))
-        self._button(main, "Tắt hẳn TransNow", self.quit, "#2b2b2b", TEXT).pack(fill="x")
+        ends = tk.Frame(main, bg=BACK)
+        ends.pack(fill="x")
+        ends.columnconfigure((0, 1), weight=1, uniform="b")
+        for column, (text, command) in enumerate([("Giải phóng bộ nhớ", self._preloader.free), ("Tắt hẳn", self.quit)]):
+            button = self._button(ends, text, command, "#2b2b2b", TEXT)
+            button.grid(row=0, column=column, sticky="ew", padx=(0, px(4)) if column == 0 else (px(4), 0))
         self._label(main, 9, SOFT, text="Bấm X thì TransNow vẫn chạy ngầm, cạnh đồng hồ.").pack(fill="x", pady=(px(10), 0))
 
         root.update_idletasks()

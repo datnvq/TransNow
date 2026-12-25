@@ -24,6 +24,11 @@ class StatusRequest(BaseModel):
     version: Annotated[str, Field(max_length=20)] | None = None
 
 
+class OpenedRequest(BaseModel):
+    event: Literal["video", "panel"]
+    need: Literal["none", "translate", "listen"]
+
+
 class SpeakRequest(BaseModel):
     text: str
     voice: str | None = None
@@ -60,7 +65,7 @@ def extension_version() -> str | None:
         return None
 
 
-def create_app(voices, translator=None, listener=None, on_show=None) -> FastAPI:
+def create_app(voices, translator=None, listener=None, on_show=None, on_opened=None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(OnlyOwnExtension)
     app.state.extension_seen = None  # phiên bản tiện ích đã hỏi; rỗng khi là bản cũ
@@ -84,6 +89,13 @@ def create_app(voices, translator=None, listener=None, on_show=None) -> FastAPI:
         if on_show is None:
             raise HTTPException(404)
         on_show()
+        return {"ok": True}
+
+    @app.post("/opened")
+    def opened(request: OpenedRequest):
+        """Người xem vừa mở video hoặc bảng TransNow: có thể sắp cần dịch hay nghe."""
+        if on_opened:
+            on_opened(request.event, request.need)
         return {"ok": True}
 
     @app.post("/translate")

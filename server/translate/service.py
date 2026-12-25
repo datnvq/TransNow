@@ -25,6 +25,12 @@ class Translator:
         """Nạp mô hình trước, khi biết chắc sắp có câu cần dịch."""
         self._runtime.ensure()
 
+    def set_idle(self, seconds: float) -> None:
+        self._runtime.set_idle(seconds)
+
+    def free(self) -> None:
+        self._runtime.stop()
+
     def translate(self, site: str, video: str, track: str, kind: str, style: str, before: list[str], sentences: list[dict], lang: str = "en") -> dict:
         scope = (site, video, track, style, ENGINE, self._model, prompts.VERSION)
         saved = self._cache.get(scope, [s["text"] for s in sentences])

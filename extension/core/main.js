@@ -25,7 +25,15 @@
     clock: { now: () => performance.now(), setInterval: (fn, ms) => setInterval(fn, ms), clearInterval: (id) => clearInterval(id) },
   });
 
+  const watcher = TN.createWatcher({
+    state: adapter.state,
+    canHear: Boolean(adapter.audio),
+    visible: () => document.visibilityState === 'visible',
+    opened: (event, need) => { ask({ type: 'opened', event, need }).catch(() => {}); }, // chương trình tắt thì thôi
+  });
+
   const place = () => {
+    watcher.tick();
     const mount = adapter.mountPoint();
     if (!mount) return;
     panel ??= TN.createPanel({
@@ -34,7 +42,10 @@
       defaultStyle: adapter.defaultStyle,
       onToggle: (on) => (on ? session.start() : session.stop()),
       onChange: (patch) => { Object.assign(settings, patch); TN.saveSettings(chrome.storage.local, patch); },
-      onOpen: () => api.status().then((s) => panel.setVoices(s.voices), () => {}),
+      onOpen: () => {
+        watcher.panel();
+        api.status().then((s) => panel.setVoices(s.voices), () => {});
+      },
     });
     panel.attach(mount);
     panel.host.hidden = adapter.state().videoId === null;

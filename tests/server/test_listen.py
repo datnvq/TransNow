@@ -184,3 +184,19 @@ def test_missing_model_does_not_load_the_translator(headers):
     web = TestClient(create_app(loaded(), Translator(), listener(present=False)))
     web.headers.update(headers)
     assert web.post("/listen", content=SECOND).status_code == 503
+
+
+def test_idle_time_can_change_and_memory_can_be_freed():
+    ear = listener(idle_seconds=0.2)
+    ear.set_idle(float("inf"))
+    ear.prepare()
+    time.sleep(0.5)
+    assert ear.state()["state"] == "ready"
+    ear.set_idle(0.2)
+    time.sleep(0.6)
+    assert ear.state()["state"] == "off"
+    ear.prepare()
+    ear.free()
+    assert ear.state()["state"] == "off"
+    ear.prepare()
+    assert ear.state()["state"] == "ready"

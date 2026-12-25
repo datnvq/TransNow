@@ -65,11 +65,15 @@ class LlamaRuntime:
     def _note_missing(self) -> None:
         self._state, self._message = ("missing", MISSING) if self._missing() else ("off", "")
 
+    def set_idle(self, seconds: float) -> None:
+        self._idle_seconds = seconds
+
     def ensure(self) -> None:
         with self._lock:
             if self._state in ("off", "missing"):
                 self._note_missing()
             if self._state in ("loading", "ready", "missing"):
+                self._last_used = time.monotonic()  # sắp dùng tới, đừng nhả lúc này
                 return
             if self._state == "error" and time.monotonic() < self._retry_at:
                 return

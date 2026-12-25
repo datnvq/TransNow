@@ -108,3 +108,28 @@ test('phụ đề Trung, Nhật, Hàn không có dấu câu: mỗi dòng thườ
   assert.ok(TN.buildSentences(lines, 'zh-CN').every((s) => s.endMs - s.startMs <= 5000));
   assert.ok(TN.buildSentences(lines).some((s) => s.endMs - s.startMs > 5000));
 });
+
+test('video cần gì: đọc thẳng, dịch, hay cả nghe', () => {
+  assert.equal(TN.needOf(null, true), null); // chưa biết có phụ đề gì
+  assert.equal(TN.needOf([t('vi', 'manual'), t('en', 'manual')], true), 'none');
+  assert.equal(TN.needOf([t('ja', 'auto')], true), 'translate');
+  assert.equal(TN.needOf([], true), 'listen');
+  assert.equal(TN.needOf([], false), 'none');
+  assert.equal(TN.needOf([t('fr', 'auto')], true), 'none'); // không nói tiếng Anh nên có nghe cũng không hiểu
+  assert.equal(TN.needOf([t('fr', 'manual')], true), 'listen');
+});
+test('báo mỗi video một lần, khi đã biết phụ đề và người xem đang nhìn trang', () => {
+  const sent = []; const site = { videoId: null, ad: false, tracks: null }; let visible = false;
+  const watch = TN.createWatcher({ state: () => site, canHear: true, visible: () => visible, opened: (...a) => sent.push(a) });
+  watch.tick(); site.videoId = 'A'; watch.tick();
+  site.tracks = [t('en', 'auto')]; watch.tick();
+  assert.deepEqual(sent, []); // tab mở sẵn phía sau thì chưa nạp gì
+  visible = true; watch.tick(); watch.tick();
+  assert.deepEqual(sent, [['video', 'translate']]);
+  Object.assign(site, { videoId: 'B', tracks: [t('vi', 'manual')] }); watch.tick(); watch.panel();
+  assert.equal(sent.length, 1);
+  Object.assign(site, { videoId: 'C', tracks: [] }); watch.tick(); watch.panel();
+  assert.deepEqual(sent.slice(1), [['video', 'listen'], ['panel', 'listen']]);
+  Object.assign(site, { videoId: null }); watch.panel();
+  assert.equal(sent.length, 3);
+});

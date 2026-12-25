@@ -1,5 +1,6 @@
 """Nghe tiếng Anh trên máy: tiếng vào, từ kèm mốc giờ ra. Không giữ lại tiếng."""
 import logging
+import math
 import threading
 import time
 from collections.abc import Callable
@@ -64,8 +65,19 @@ class Listener:
         with self._lock:
             self._require_model()
 
+    def set_idle(self, seconds: float) -> None:
+        with self._lock:
+            self._idle_seconds = seconds
+            if self._model:
+                self._unload_later(seconds)
+
+    def free(self) -> None:
+        with self._lock:
+            self._model = None
+
     def _require_model(self) -> None:
         if self._model:
+            self._last_used = time.monotonic()
             return
         if self._broken and time.monotonic() < self._retry_at:
             raise ListenerUnavailable(FAILED)
@@ -89,12 +101,17 @@ class Listener:
     def _unload_later(self, seconds: float) -> None:
         if self._timer:
             self._timer.cancel()
+            self._timer = None
+        if seconds == math.inf:
+            return
         self._timer = threading.Timer(seconds, self._unload_if_idle)
         self._timer.daemon = True
         self._timer.start()
 
     def _unload_if_idle(self) -> None:
         with self._lock:
+            if not self._model:
+                return
             left = self._last_used + self._idle_seconds - time.monotonic()
             if left > 0:
                 self._unload_later(left)

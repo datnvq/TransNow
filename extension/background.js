@@ -1,7 +1,7 @@
 // Cầu nối duy nhất tới chương trình trên máy. Trang web không gọi thẳng được.
 const SERVER = 'http://127.0.0.1:8765';
 
-const WAIT_MS = { '/status': 5000, '/speak': 40000, '/translate': 28000, '/listen': 28000 }; // quá 30 giây thì Edge có thể tắt cả phần nền
+const WAIT_MS = { '/status': 5000, '/speak': 40000, '/translate': 28000, '/listen': 28000, '/opened': 5000 }; // quá 30 giây thì Edge có thể tắt cả phần nền
 
 async function post(path, body) {
   return fetch(SERVER + path, {
@@ -25,6 +25,10 @@ async function handle(message) {
       const response = await post('/status', { version: chrome.runtime.getManifest().version });
       if (!response.ok) return { ok: false, error: 'offline' };
       return { ok: true, status: await response.json() };
+    }
+    if (message.type === 'opened') {
+      const response = await post('/opened', { event: message.event, need: message.need });
+      return response.ok ? { ok: true } : { ok: false, error: 'rejected' };
     }
     if (message.type === 'speak') {
       const response = await post('/speak', { text: message.text, voice: message.voice });

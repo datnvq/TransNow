@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TransNow",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Thuyết minh tiếng Việt cho video web (dùng cá nhân).",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAviNf4SRFXbQNYLUiwmvlHdarbsqb/aDGpyHeV7D4pAzjkcQrIPIiV6yTExfFTgsNh66ugBXmhGIPgm68LUHvFMzSl+dh0xmvlW0tCY1SIsWa/DdUDUZ8Eqs7aIgMke7dkr4AYmSxreXGh7kljJZ+kGw8Uo49+ltIBAGUCLXYWzqfv0vRG3hkwH0zN7ZiGmC1C4DjTHU2Vgs4Iibwnn/5kwSHBHQi2Ty1wPfuBBRF/+Zs/fht9mxV2dJGLqUWv5cDVYX5qhAkRNduJ2fH5VnFAeOLpMR21hr7b+mMOWC6edvozKH3l9UIHMt5uFTQGTLcqAICrMf8iOFa8wKfbdZruwIDAQAB",
   "minimum_chrome_version": "120",
