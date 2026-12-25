@@ -1,51 +1,67 @@
 # TransNow
 
-Đọc thuyết minh tiếng Việt cho video đang phát trên trang web. Chạy hoàn toàn trên máy này.
+Thuyết minh tiếng Việt cho video đang phát trên trình duyệt, **chạy hoàn toàn trên máy của bạn**. Không cần tài khoản, không cần API key, không gửi phụ đề hay âm thanh đi đâu.
 
-Hiện dùng được với **YouTube** và **Udemy**. Video có phụ đề Việt do người làm thì đọc luôn. Chỉ có phụ đề **Anh, Hàn, Trung hoặc Nhật**, kể cả phụ đề tự động, thì dịch ngay trên máy rồi đọc. Không có phụ đề mà nói tiếng Anh thì chương trình tự nghe, dịch rồi đọc.
+Hiện hỗ trợ **YouTube** và **Udemy**, trên **Windows** với **Microsoft Edge**.
 
-Phần dịch cần card NVIDIA còn trống khoảng 3,5 GB bộ nhớ. Phần nghe chạy bằng CPU, thêm khoảng 1 GB RAM khi đang nghe.
+| Video có gì | TransNow làm gì |
+|---|---|
+| Phụ đề Việt do người làm | Đọc luôn |
+| Phụ đề Anh, Hàn, Trung hoặc Nhật, kể cả phụ đề tự động | Dịch trên máy rồi đọc |
+| Không có phụ đề, nói tiếng Anh (chỉ YouTube) | Nghe trước, dịch rồi đọc |
 
-## Cài lần đầu
+## Tính năng
 
-1. Cài Python 3.12 trở lên, nếu chưa có: `winget install Python.Python.3.13`
-2. Bấm đúp `cai-dat.bat`. Nó tải thư viện, giọng đọc, mô hình nghe và mô hình dịch, chiếm khoảng 8 GB, rồi tạo biểu tượng **TransNow** trên màn hình nền. Mất mạng giữa chừng thì mở lại để tải tiếp.
-3. Làm theo hai bước hiện trong cửa sổ đó để thêm tiện ích vào Edge. Địa chỉ và đường dẫn thư mục đã được chép sẵn, chỉ cần dán.
+- 25 giọng đọc tiếng Việt, tốc độ đọc khớp với video, tự giảm tiếng gốc khi đang đọc.
+- Hai kiểu dịch: **Khóa học** (sát nghĩa, giữ thuật ngữ tiếng Anh) và **Giải trí** (văn nói, ngắn gọn). Nhớ riêng cho từng trang web.
+- Lưu bản dịch, nên xem lại không phải dịch lại.
+- Chạy ngầm cạnh đồng hồ, mỗi lúc chỉ một bản.
+- Tự nạp sẵn phần dịch và nghe, có nút giải phóng bộ nhớ trước khi chơi game.
+
+## Yêu cầu
+
+- Windows 10 hoặc 11 bản 64-bit. Mới thử trên Windows 11.
+- Python 3.12 trở lên. Chưa có thì cài bằng `winget install Python.Python.3.13`.
+- Khoảng 8 GB ổ đĩa, và nên có 16 GB RAM.
+- Card NVIDIA còn trống khoảng 3,5 GB bộ nhớ, dùng cho phần dịch. Không có card thì vẫn đọc được video có phụ đề Việt.
+
+## Cài đặt
+
+1. Tải mã nguồn về một thư mục cố định:
+   ```
+   git clone https://github.com/datnvq/TransNow.git
+   ```
+2. Bấm đúp `cai-dat.bat`. Nó tải thư viện, giọng đọc và các mô hình, rồi tạo biểu tượng **TransNow** trên màn hình nền. Mất mạng giữa chừng thì mở lại để tải tiếp.
+3. Làm theo hai bước hiện trong cửa sổ đó để thêm tiện ích vào Edge. Địa chỉ và đường dẫn đã được chép sẵn, chỉ cần dán.
 
 Trình duyệt không cho chương trình tự cài tiện ích, nên bước 3 phải làm tay một lần. Đừng chuyển hay xóa thư mục TransNow sau khi cài.
 
-Tiện ích phải có ID `dcdmcdclbgclnljcdekfddoljadglhjd`. ID khác thì chương trình sẽ từ chối.
+Tiện ích phải có ID `dcdmcdclbgclnljcdekfddoljadglhjd`, ID khác thì chương trình sẽ từ chối. Chrome cũng cài tương tự tại `chrome://extensions`, nhưng chưa được thử.
 
-Chrome cũng làm tương tự tại `chrome://extensions`, nhưng chưa thử trên Chrome.
+## Sử dụng
 
-## Mỗi lần dùng
+1. Bấm đúp biểu tượng **TransNow** và đợi cửa sổ báo **Sẵn sàng**, khoảng 10 giây.
+2. Mở video, rê chuột lên video, bấm nút **TransNow**, rồi **Bật thuyết minh**.
 
-1. Bấm đúp biểu tượng **TransNow** trên màn hình nền (hoặc `run.bat`). Cửa sổ TransNow hiện ra và báo **Sẵn sàng** sau khoảng 10 giây. Sau lần đầu thì không cần mạng để dịch và đọc.
-2. Mở video YouTube hoặc bài học Udemy, rê chuột lên video, bấm nút **TransNow**, rồi **Bật thuyết minh**.
+Bấm **X** thì TransNow vẫn chạy ngầm. Muốn tắt hẳn thì bấm **Tắt hẳn** trong cửa sổ, hoặc bấm chuột phải vào biểu tượng cạnh đồng hồ.
 
-**Bấm X** thì TransNow vẫn chạy ngầm, cạnh đồng hồ: bấm biểu tượng đó để mở lại cửa sổ. **Tắt hẳn** bằng nút trong cửa sổ, hoặc bấm chuột phải vào biểu tượng cạnh đồng hồ. Mỗi lúc chỉ có một bản chạy, bấm biểu tượng lần nữa chỉ hiện lại cửa sổ đang có.
+### Nạp sẵn dịch và nghe
 
-Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây để nạp mô hình. Video đã dịch rồi thì xem lại không phải dịch lại. 
+Mở app là phần dịch và nghe được nạp luôn. Chọn cách giữ chúng trong cửa sổ TransNow:
 
-**Nạp sẵn dịch và nghe:** mở app là nạp luôn, không cần mở video. Chọn kiểu trong cửa sổ TransNow:
-- **Luôn sẵn sàng:** giữ tới khi tắt hẳn, chiếm thêm khoảng 0,7 đến 1 GB RAM và 3,5 GB card đồ họa.
-- **Tự động** (mặc định): không dùng 15 phút thì nhả bộ nhớ, mở một video cần dịch thì nạp lại.
-- **Tiết kiệm:** không dùng 15 phút thì nhả, mở bảng TransNow trên video mới nạp lại.
+| Kiểu | Khi không dùng 15 phút | Nạp lại khi |
+|---|---|---|
+| Luôn sẵn sàng | Vẫn giữ | Không cần |
+| Tự động (mặc định) | Nhả bộ nhớ | Mở một video cần dịch |
+| Tiết kiệm | Nhả bộ nhớ | Mở bảng TransNow trên video |
 
-**Giải phóng bộ nhớ** nhả ngay phần dịch và nghe, nên bấm trước khi chơi game. Giọng đọc vẫn giữ, muốn trả hết thì chọn **Tắt hẳn**.
+**Giải phóng bộ nhớ** nhả ngay phần dịch và nghe. Giọng đọc vẫn giữ, muốn trả hết thì chọn **Tắt hẳn**.
 
-**Udemy:** chỉ dùng phụ đề có sẵn của bài học, không cần bật CC. Bài không có phụ đề Việt, Anh, Hàn, Trung hoặc Nhật thì không thuyết minh được, vì video Udemy thường khóa bản quyền.
+### Giới hạn cần biết
 
-**Video YouTube không có phụ đề, hoặc YouTube không giao nội dung phụ đề:** chương trình nghe trước phần tiếng mà YouTube đã tải sẵn, nên giọng đọc vẫn khớp video.
-- Vài câu trong 10 đến 30 giây đầu có thể bị bỏ, vì chưa kịp chuẩn bị. Muốn nghe đủ thì tua về đầu.
-- Nghe có thể sai, nhất là khi nhạc to hoặc nhiều người nói cùng lúc.
-- Tiếng chỉ nằm trong bộ nhớ và không rời khỏi máy. Chương trình không lưu tiếng, chỉ lưu bản dịch.
-
-**Nhiều phụ đề cùng lúc:** chọn theo thứ tự Việt do người làm, Anh, rồi tới Hàn, Trung, Nhật. Phần nghe tiếng chỉ hiểu tiếng Anh.
-
-**Kiểu dịch** trong bảng có tác dụng khi video phải dịch, và nhớ riêng cho từng trang web:
-- **Khóa học:** sát nghĩa, giữ thuật ngữ tiếng Anh. Đây là mặc định trên YouTube và Udemy.
-- **Giải trí:** văn nói, ngắn gọn, hợp với phim.
+- **Udemy** chỉ dùng phụ đề có sẵn của bài học, vì video thường khóa bản quyền. TransNow không vượt khóa bản quyền và không tải video.
+- **Khi phải nghe tiếng**, vài câu trong 10 đến 30 giây đầu có thể bị bỏ. Muốn nghe đủ thì tua về đầu. Nghe có thể sai khi nhạc to hoặc nhiều người nói cùng lúc.
+- **Bản dịch do máy làm**, nên có thể sai, nhất là thành ngữ và cách xưng hô.
 
 ## Khi có lỗi
 
@@ -55,34 +71,66 @@ Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây �
 | TransNow vừa được cập nhật | Tải lại trang. |
 | Video này không có phụ đề Việt, Anh, Hàn, Trung hoặc Nhật | Chọn bài học khác. |
 | Chưa lấy được phụ đề, hoặc danh sách phụ đề | Tải lại trang rồi bật lại. |
-| Video này không nói tiếng Anh | Hiện chỉ nghe được tiếng Anh. Chọn video khác. |
+| Video này không nói tiếng Anh | Phần nghe chỉ hiểu tiếng Anh. Chọn video khác. |
 | Chưa nghe được tiếng của video này | Tải lại trang rồi bật lại. |
 | Trang này khóa bản quyền | Video này chỉ đọc được khi có phụ đề. |
-| Chưa có mô hình nghe | Bấm lại biểu tượng TransNow khi có mạng để tải. |
-| Phần nghe bị lỗi | Tắt hẳn TransNow rồi mở lại. |
 | Phụ đề của video này không có lời nói | Phụ đề chỉ có chú thích như [âm nhạc]. Chọn video khác. |
-| Chưa có mô hình dịch | Bấm lại biểu tượng TransNow khi có mạng để tải. |
+| Chưa có mô hình nghe, hoặc mô hình dịch | Bấm lại biểu tượng TransNow khi có mạng để tải. |
+| Phần nghe bị lỗi | Tắt hẳn TransNow rồi mở lại. |
 | Không nạp được mô hình dịch | Đóng game hoặc phần mềm nặng đang dùng card đồ họa. Chương trình tự thử lại. |
-| Đang dùng giọng An của Windows | VieNeu bị lỗi hoặc chưa tải đủ. Tắt hẳn TransNow rồi mở lại khi có mạng. |
+| Đang dùng giọng An của Windows | Giọng chính bị lỗi hoặc chưa tải đủ. Tắt hẳn TransNow rồi mở lại khi có mạng. |
 
-Lỗi của chương trình được ghi vào `data/transnow.log`.
+Không thấy nút TransNow thì tải lại trang. Lỗi của chương trình được ghi vào `data/transnow.log`.
 
-Không thấy nút TransNow: tải lại trang. 
+## Quyền riêng tư
 
-**Cập nhật:** sửa mã tiện ích thì tăng `version` trong `extension/manifest.json`. Mở lại chương trình, tiện ích sẽ tự tải lại khi Đạt mở bảng hoặc bật thuyết minh; sau đó tải lại trang video. Mỗi phiên bản chỉ tự tải lại một lần.
+- Mạng chỉ cần khi cài đặt và tải mô hình. Sau đó việc nghe, dịch và đọc đều chạy trên máy.
+- Âm thanh chỉ nằm trong bộ nhớ, không được ghi ra tệp. Chỉ bản dịch được lưu, trong `data/translations.db`.
+- Chương trình chỉ nghe trên `127.0.0.1:8765` và chỉ nhận yêu cầu từ tiện ích TransNow, nên trang web khác không gọi được.
 
-## Ghi công
+## Cách hoạt động
 
-Giọng đọc là [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) của Phạm Nguyễn Ngọc Bảo, giấy phép Apache 2.0. Bộ tạo âm thanh là [MOSS-Audio-Tokenizer-Nano](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX) của OpenMOSS-Team, giấy phép Apache 2.0.
+```
+Trang video ── tiện ích Edge ── 127.0.0.1:8765 ── chương trình Python
+               lấy phụ đề hoặc tiếng              nghe  → Parakeet (CPU)
+               phát giọng đọc khớp video          dịch  → Gemma 4 qua llama.cpp (card NVIDIA)
+                                                  đọc   → VieNeu-TTS (CPU)
+```
 
-TransNow không cài gói `vieneu`. Phần mã cần dùng được trích từ bản 3.9.1 vào `server/voices/vieneu/`, kèm giấy phép. Mô hình nằm trong `data/models/vieneu-v3-turbo/`, khóa đúng phiên bản và có mã kiểm tra. Muốn giữ phòng khi nguồn tải mất thì sao lưu thư mục `data/models/`. Giọng mới hoặc bản sửa lỗi của tác giả không tự về, phải chép sang bằng tay.
+| Thư mục | Nội dung |
+|---|---|
+| `extension/core/`, `extension/page/` | Phần chung cho mọi trang web |
+| `extension/sites/` | Phần riêng của từng trang. Thêm trang mới thì viết ở đây |
+| `server/` | Chương trình trên máy, cửa sổ và biểu tượng cạnh đồng hồ |
+| `server/listen/`, `server/translate/`, `server/voices/` | Nghe, dịch, đọc |
+| `docs/superpowers/` | Bản thiết kế và kế hoạch của từng phần |
+| `data/` | Mô hình, bản dịch và cài đặt. Không nằm trong mã nguồn |
 
-Phần nghe dùng mô hình [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) của NVIDIA, giấy phép CC BY 4.0, [bản ONNX](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx) của istupakov.
+## Phát triển
 
-## Chạy test
+Cần thêm Node.js để chạy test của tiện ích.
 
 ```
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m pytest -q
 npm test
 ```
+
+Sửa tiện ích thì tăng `version` trong `extension/manifest.json`. Khi chương trình được mở lại, tiện ích tự tải bản mới lúc mở bảng TransNow, sau đó tải lại trang video.
+
+### Khi nguồn tải mô hình giọng bị mất
+
+Nhánh [`mo-hinh`](https://github.com/datnvq/TransNow/tree/mo-hinh) giữ một bản sao của mô hình giọng và thư viện `sea-g2p`, kèm hướng dẫn khôi phục.
+
+## Ghi công
+
+| Thành phần | Dùng để | Giấy phép |
+|---|---|---|
+| [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) của Phạm Nguyễn Ngọc Bảo | Giọng đọc | Apache 2.0 |
+| [sea-g2p](https://github.com/pnnbao97/sea-g2p) của cùng tác giả | Chuyển chữ thành âm | Apache 2.0 |
+| [MOSS-Audio-Tokenizer-Nano](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX) của OpenMOSS-Team | Tạo âm thanh | Apache 2.0 |
+| [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) của NVIDIA, [bản ONNX](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx) của istupakov | Nghe | CC BY 4.0 |
+| [Gemma 4 E4B](https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF) của Google, bản GGUF của Unsloth | Dịch | Apache 2.0 |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) | Chạy mô hình dịch | MIT |
+
+Mã trong `server/voices/vieneu/` được trích từ VieNeu-TTS 3.9.1 và đã được sửa, kèm [giấy phép](server/voices/vieneu/LICENSE) và [ghi chú](server/voices/vieneu/NOTICE).
