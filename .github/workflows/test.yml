@@ -27,7 +27,17 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: python -m pip install -r requirements-dev.txt
-      - run: python -m pytest -q -rs
+      - run: python -m pytest -q -rs --junitxml=ket-qua.xml
+      - name: Ghi lỗi ra phần chú thích, để xem được mà không cần đăng nhập
+        if: failure()
+        shell: python
+        run: |
+          import sys, xml.etree.ElementTree as ET
+          sys.stdout.reconfigure(encoding="utf-8")
+          for case in ET.parse("ket-qua.xml").iter("testcase"):
+              for bad in [*case.findall("failure"), *case.findall("error")]:
+                  text = f"{case.get('name')}: {bad.get('message')}"[:1500]
+                  print("::error::" + text.replace("%", "%25").replace("\r", "").replace("\n", "%0A"))
 
   extension:
     runs-on: ubuntu-latest

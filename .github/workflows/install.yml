@@ -23,6 +23,7 @@ jobs:
           TRANSNOW_ZIP: https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip
           SCRIPT: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1
         run: |
+          trap { Write-Host "::error::dòng $($_.InvocationInfo.ScriptLineNumber): $_"; exit 1 }
           Remove-Item HKLM:\Software\Python, HKCU:\Software\Python -Recurse -ErrorAction SilentlyContinue
           $env:Path = ($env:Path -split ';' | Where-Object { -not (Test-Path (Join-Path $_ 'python.exe') -ErrorAction SilentlyContinue) }) -join ';'
           if (Get-Command python -ErrorAction SilentlyContinue) { throw 'Vẫn còn Python, lượt thử này không đúng.' }
