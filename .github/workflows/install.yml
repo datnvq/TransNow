@@ -28,14 +28,21 @@ jobs:
           TRANSNOW_ZIP: https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip
           SCRIPT: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1
         run: |
-          trap { Write-Host "::error::dong $($_.InvocationInfo.ScriptLineNumber): $_"; exit 1 }
+          trap { Write-Host "::error::dong $($_.InvocationInfo.ScriptLineNumber): $_ $($_.Exception.Message)"; exit 1 }
           Remove-Item HKLM:\Software\Python, HKCU:\Software\Python -Recurse -ErrorAction SilentlyContinue
           $env:Path = ($env:Path -split ';' | Where-Object { $_ -like '*WindowsApps*' -or -not (Test-Path (Join-Path $_ 'python.exe') -ErrorAction SilentlyContinue) }) -join ';'
           if (Get-Command python -All -ErrorAction SilentlyContinue | Where-Object Source -notlike '*WindowsApps*') { throw 'Van con Python, luot thu nay khong dung.' }
 
           Write-Host "winget: $((Get-Command winget -ErrorAction SilentlyContinue).Source)"
           # Khong dung ong dan (|) sau iex: TransNow chay ngam se giu no mo va buoc nay treo.
-          irm $env:SCRIPT | iex 6> "$env:RUNNER_TEMP\out.txt"
+          foreach ($try in 1..4) {
+            try { $script = irm $env:SCRIPT; break } catch {
+              Write-Host "::warning::tai install.ps1 lan ${try}: $($_.Exception.Message)"
+              if ($try -eq 4) { throw }
+              Start-Sleep 10
+            }
+          }
+          $script | iex 6> "$env:RUNNER_TEMP\out.txt"
           $out = Get-Content "$env:RUNNER_TEMP\out.txt"; $out
           if (-not (Test-Path (Join-Path $env:USERPROFILE 'TransNow\.venv\Scripts\python.exe'))) {
             throw ((@("winget: $((Get-Command winget -ErrorAction SilentlyContinue).Source)") + $out | Out-String) -replace '\r?\n', '%0A')
