@@ -19,21 +19,22 @@ jobs:
         shell: powershell
     steps:
       - name: Cài, mở và đọc thử một câu
+        # PowerShell 5 đọc sai chữ có dấu trong bước này, nên phần run viết không dấu.
         env:
           TRANSNOW_ZIP: https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip
           SCRIPT: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1
         run: |
-          trap { Write-Host "::error::dòng $($_.InvocationInfo.ScriptLineNumber): $_"; exit 1 }
+          trap { Write-Host "::error::dong $($_.InvocationInfo.ScriptLineNumber): $_"; exit 1 }
           Remove-Item HKLM:\Software\Python, HKCU:\Software\Python -Recurse -ErrorAction SilentlyContinue
           $env:Path = ($env:Path -split ';' | Where-Object { -not (Test-Path (Join-Path $_ 'python.exe') -ErrorAction SilentlyContinue) }) -join ';'
-          if (Get-Command python -ErrorAction SilentlyContinue) { throw 'Vẫn còn Python, lượt thử này không đúng.' }
+          if (Get-Command python -ErrorAction SilentlyContinue) { throw 'Van con Python, luot thu nay khong dung.' }
 
           irm $env:SCRIPT | iex
 
           $home_ = Join-Path $env:USERPROFILE 'TransNow'
           & "$home_\.venv\Scripts\python.exe" --version
-          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'TransNow.lnk'))) { throw 'Thiếu biểu tượng.' }
-          if (Test-Path "$home_\data\llama") { throw 'Máy không có NVIDIA mà vẫn tải phần dịch.' }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'TransNow.lnk'))) { throw 'Thieu bieu tuong.' }
+          if (Test-Path "$home_\data\llama") { throw 'May khong co NVIDIA ma van tai phan dich.' }
 
           $code = @'
           import json, sys, time, urllib.request
@@ -50,10 +51,10 @@ jobs:
               except OSError: pass
               time.sleep(1)
           print(ascii(status))
-          audio = call("/speak", {"text": "Xin chào, đây là bản cài thử."})
+          audio = call("/speak", {"text": "Xin ch\u00e0o, \u0111\u00e2y l\u00e0 b\u1ea3n c\u00e0i th\u1eed."})
           print(len(audio), audio[:4])
           assert status["engine"] == "vieneu" and len(audio) > 50000
           '@
           [IO.File]::WriteAllText("$env:RUNNER_TEMP\thu.py", $code)
           & "$home_\.venv\Scripts\python.exe" "$env:RUNNER_TEMP\thu.py" $home_
-          if ($LASTEXITCODE) { Get-Content "$home_\data\transnow.log" -ErrorAction SilentlyContinue; throw 'Chương trình chưa chạy được.' }
+          if ($LASTEXITCODE) { Get-Content "$home_\data\transnow.log" -ErrorAction SilentlyContinue; throw 'Chuong trinh chua chay duoc.' }
