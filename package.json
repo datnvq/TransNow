@@ -1,1 +1,7 @@
-{ "name": "transnow", "private": true, "scripts": { "test": "node --test \"tests/extension/*.test.js\"" } }
+{
+  "name": "transnow",
+  "private": true,
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test \"tests/extension/*.test.js\"" }
+}

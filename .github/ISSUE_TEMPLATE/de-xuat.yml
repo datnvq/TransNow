@@ -1,0 +1,15 @@
+name: Đề xuất
+description: Tính năng mới, trang web mới, hoặc cải thiện
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Bạn đang cần gì?
+      description: Kể tình huống cụ thể, trang web hay loại video nào.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Bạn muốn TransNow làm gì?

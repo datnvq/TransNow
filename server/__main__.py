@@ -15,7 +15,7 @@ from .voices.manager import VoiceManager
 from .voices.vieneu_voice import VieNeuVoice
 from .voices.windows_voice import WindowsVoice
 
-ALREADY_RUNNING = "TransNow đang chạy rồi. Đạt có thể đóng cửa sổ này."
+ALREADY_RUNNING = "TransNow đang chạy rồi. Bạn có thể đóng cửa sổ này."
 WAIT_FOR_FIRST_S = 5  # cửa sổ mở trước có thể đã giữ cổng nhưng chưa kịp trả lời
 PORT_TAKEN = "Cổng {port} đang bị một chương trình khác dùng. Hãy tắt chương trình đó rồi mở lại TransNow."
 

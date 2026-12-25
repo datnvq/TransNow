@@ -1,0 +1,47 @@
+name: Báo lỗi
+description: TransNow không chạy, đọc sai hoặc báo lỗi
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Chuyện gì xảy ra?
+      description: Bạn làm gì, mong đợi gì, và thấy gì. Ghi đúng câu báo lỗi trên bảng TransNow nếu có.
+    validations:
+      required: true
+  - type: dropdown
+    id: site
+    attributes:
+      label: Trang web
+      options: [YouTube, Udemy, Không liên quan tới trang web]
+    validations:
+      required: true
+  - type: input
+    id: video
+    attributes:
+      label: Địa chỉ video
+      description: Chỉ điền nếu là video công khai và bạn không ngại chia sẻ.
+  - type: dropdown
+    id: captions
+    attributes:
+      label: Video có phụ đề gì?
+      options: [Tiếng Việt, Tiếng Anh, Hàn hoặc Trung hoặc Nhật, Không có phụ đề, Không rõ]
+  - type: input
+    id: version
+    attributes:
+      label: Phiên bản
+      description: Xem trong cửa sổ TransNow, dòng Tiện ích.
+      placeholder: 0.8.1
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Máy
+      placeholder: Windows 11, Edge, 16 GB RAM, RTX 4060
+  - type: textarea
+    id: log
+    attributes:
+      label: Nhật ký
+      description: Vài dòng cuối của data/transnow.log. Đọc qua và xóa những gì bạn không muốn công khai.
+      render: text

@@ -99,7 +99,7 @@ def main(downloads: list[Download], lock_file: Path) -> int:
         return 0
     with only_one(lock_file) as first:
         if not first:
-            print("Giọng đọc và các mô hình đang được tải ở cửa sổ khác. Đạt có thể đóng cửa sổ này.", flush=True)
+            print("Giọng đọc và các mô hình đang được tải ở cửa sổ khác. Bạn có thể đóng cửa sổ này.", flush=True)
             return BUSY
         return _download(missing_files(downloads))
 

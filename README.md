@@ -1,6 +1,11 @@
 # TransNow
 
+[![Test](https://github.com/datnvq/TransNow/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/datnvq/TransNow/actions/workflows/test.yml)
+[![Giấy phép: Apache 2.0](https://img.shields.io/badge/gi%E1%BA%A5y%20ph%C3%A9p-Apache%202.0-blue)](LICENSE)
+
 Thuyết minh tiếng Việt cho video đang phát trên trình duyệt, **chạy hoàn toàn trên máy của bạn**. Không cần tài khoản, không cần API key, không gửi phụ đề hay âm thanh đi đâu.
+
+*TransNow narrates YouTube and Udemy videos in Vietnamese, live, using speech, translation and voice models that run entirely on your own Windows PC.*
 
 Hiện hỗ trợ **YouTube** và **Udemy**, trên **Windows** với **Microsoft Edge**.
 
@@ -105,21 +110,21 @@ Trang video ── tiện ích Edge ── 127.0.0.1:8765 ── chương trình
 | `server/listen/`, `server/translate/`, `server/voices/` | Nghe, dịch, đọc |
 | `data/` | Mô hình, bản dịch và cài đặt. Không nằm trong mã nguồn |
 
-## Phát triển
+## Đóng góp
 
-Cần thêm Node.js để chạy test của tiện ích.
+Báo lỗi, góp ý và gửi mã đều được hoan nghênh. Cách chuẩn bị máy, chạy test và thêm trang web mới có trong [CONTRIBUTING.md](CONTRIBUTING.md). Thay đổi của từng bản nằm trong [CHANGELOG.md](CHANGELOG.md).
 
-```
-.venv\Scripts\python -m pip install -r requirements-dev.txt
-.venv\Scripts\python -m pytest -q
-npm test
-```
-
-Sửa tiện ích thì tăng `version` trong `extension/manifest.json`. Khi chương trình được mở lại, tiện ích tự tải bản mới lúc mở bảng TransNow, sau đó tải lại trang video.
+Lỗi bảo mật thì báo riêng theo [SECURITY.md](SECURITY.md).
 
 ### Khi nguồn tải mô hình giọng bị mất
 
 Nhánh [`mo-hinh`](https://github.com/datnvq/TransNow/tree/mo-hinh) giữ một bản sao của mô hình giọng và thư viện `sea-g2p`, kèm hướng dẫn khôi phục.
+
+## Giấy phép
+
+TransNow được phát hành theo [Apache License 2.0](LICENSE). Các mô hình và thư viện tải về giữ giấy phép riêng của chúng, liệt kê ngay dưới đây.
+
+TransNow là dự án độc lập, không liên kết với YouTube, Udemy, Google, NVIDIA hay Microsoft. Hãy dùng theo điều khoản của trang web bạn xem.
 
 ## Ghi công
 

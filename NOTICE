@@ -1,0 +1,20 @@
+TransNow
+Copyright 2026 datnvq and TransNow contributors
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+
+This product includes software derived from VieNeu-TTS 3.9.1
+(https://github.com/pnnbao97/VieNeu-TTS), Copyright 2025-2026 Pham Nguyen Ngoc Bao,
+licensed under the Apache License, Version 2.0. The modified files are in
+server/voices/vieneu/, together with their own LICENSE and NOTICE.
+
+The installer downloads the following components. They are not part of this
+repository's source code and keep their own licenses:
+
+- VieNeu-TTS v3 Turbo voice model, Pham Nguyen Ngoc Bao: Apache License 2.0
+- sea-g2p, Pham Nguyen Ngoc Bao: Apache License 2.0
+- MOSS-Audio-Tokenizer-Nano ONNX, OpenMOSS-Team: Apache License 2.0
+- Gemma 4 E4B, Google, GGUF build by Unsloth: Apache License 2.0
+- Parakeet TDT 0.6B v2, NVIDIA, ONNX build by istupakov: CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/)
+- llama.cpp, ggml-org: MIT License
