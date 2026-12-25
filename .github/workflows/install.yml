@@ -7,6 +7,10 @@ on:
   push:
     paths: [install.ps1, run.bat, cai-dat.bat, requirements.txt, server/config.py, server/guide.py, server/install.py, .github/workflows/install.yml]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -30,9 +34,11 @@ jobs:
           if (Get-Command python -All -ErrorAction SilentlyContinue | Where-Object Source -notlike '*WindowsApps*') { throw 'Van con Python, luot thu nay khong dung.' }
 
           Write-Host "winget: $((Get-Command winget -ErrorAction SilentlyContinue).Source)"
-          irm $env:SCRIPT | iex 6>&1 | Tee-Object -Variable out
+          # Khong dung ong dan (|) sau iex: TransNow chay ngam se giu no mo va buoc nay treo.
+          irm $env:SCRIPT | iex 6> "$env:RUNNER_TEMP\out.txt"
+          $out = Get-Content "$env:RUNNER_TEMP\out.txt"; $out
           if (-not (Test-Path (Join-Path $env:USERPROFILE 'TransNow\.venv\Scripts\python.exe'))) {
-            throw ((@("winget: $((Get-Command winget -ErrorAction SilentlyContinue).Source)") + $out | Select-Object -Last 12 | Out-String) -replace '\r?\n', '%0A')
+            throw ((@("winget: $((Get-Command winget -ErrorAction SilentlyContinue).Source)") + $out | Out-String) -replace '\r?\n', '%0A')
           }
 
           $home_ = Join-Path $env:USERPROFILE 'TransNow'
@@ -62,3 +68,4 @@ jobs:
           [IO.File]::WriteAllText("$env:RUNNER_TEMP\thu.py", $code)
           & "$home_\.venv\Scripts\python.exe" "$env:RUNNER_TEMP\thu.py" $home_
           if ($LASTEXITCODE) { Get-Content "$home_\data\transnow.log" -ErrorAction SilentlyContinue; throw 'Chuong trinh chua chay duoc.' }
+          Get-Process pythonw -ErrorAction SilentlyContinue | Stop-Process -Force
