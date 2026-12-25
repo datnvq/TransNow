@@ -8,6 +8,7 @@
   const TRIES_PER_SENTENCE = 2;
   const BAD_SENTENCES = 3; // số câu hỏng liên tiếp thì coi là giọng hỏng hẳn
   const CAPTION_RETRY_MS = 10000;
+  const TRACKS_WAIT_MS = 10000;
   const TRANSLATE_RETRY_MS = 2000;
   const MAX_CLIPS = 40;
   const HEARD_TRACK = 'audio:parakeet-v2';
@@ -26,7 +27,8 @@
     captionLoading: 'Đang lấy phụ đề',
     noCaption: 'Video này không có phụ đề Việt hoặc Anh.',
     noSpeech: 'Phụ đề của video này không có lời nói.',
-    captionFailed: 'Chưa lấy được phụ đề. Hãy bật CC trên video.',
+    captionFailed: 'Chưa lấy được phụ đề. Hãy tải lại trang.',
+    noTracks: 'Chưa lấy được danh sách phụ đề. Hãy tải lại trang.',
     noVideo: 'Mở một video để nghe thuyết minh.',
     ad: 'Đang có quảng cáo',
     reading: 'Đang đọc',
@@ -43,6 +45,7 @@
   TN.createSession = ({ adapter, api, output, settings, onStatus, clock }) => {
     let timer = null;
     let videoId; let sentences; let clips; let done; let captionRetryAt; let captionProblem; let loadingTrack;
+    let tracksSince = 0; // từ lúc nào vẫn chưa biết video có phụ đề gì
     let videoTurn = 0; // tăng khi đổi video hoặc dừng: kết quả về muộn của lượt cũ bị bỏ
     let playTurn = 0; // tăng khi giọng đang đọc bị ngắt
     let playing = null; let held = false; let inAd = false; let requesting = false;
@@ -118,6 +121,7 @@
       tries = new Map();
       captionProblem = null;
       captionRetryAt = 0;
+      tracksSince = clock.now();
       loadingTrack = false;
       requesting = false;
       source = null;
@@ -376,6 +380,7 @@
       if (site.ad) {
         if (!inAd) { inAd = true; silence(); dropListening(); }
         last = null;
+        tracksSince = clock.now();
         return report('loading', TEXT.ad);
       }
       checkServer();
@@ -393,6 +398,7 @@
       if (server && !server.ready) {
         return server.loading ? report('loading', TEXT.voiceLoading) : report('error', server.message);
       }
+      if (!sentences && !site.tracks && clock.now() - tracksSince >= TRACKS_WAIT_MS) return report('error', TEXT.noTracks);
       if (!sentences || !server) return report('loading', TEXT.captionLoading);
 
       if (hearing) listenNext(nowMs, rate);

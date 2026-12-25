@@ -221,7 +221,7 @@ test('chưa biết track thì chờ, không báo lỗi', async () => {
 test('trang không cho nghe tiếng: không lấy được phụ đề thì báo rồi thử lại', async () => {
   const h = setup({ canHear: false }); h.failLoad = 1; h.session.start();
   await h.run(1000);
-  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chưa lấy được phụ đề. Hãy bật CC trên video.']);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chưa lấy được phụ đề. Hãy tải lại trang.']);
   await h.run(11000);
   assert.equal(h.last().kind, 'reading');
 });
@@ -666,5 +666,15 @@ test('lấy phụ đề hỏng sau khi đã đổi video thì không nghe nhầm
   let fail; const h = setup({ lines: { V1: new Promise((_, no) => { fail = no; }), V2: linesOf('B') } }); h.session.start(); await h.run(500);
   h.site.videoId = 'V2'; await h.run(500); fail(new Error('timeout')); await h.run(2000);
   assert.equal(h.audioStarts, 0);
+  assert.equal(h.last().kind, 'reading');
+});
+
+test('mãi không biết có phụ đề nào thì báo, biết rồi thì chạy', async () => {
+  const h = setup({ tracks: null }); h.site.ad = true; h.session.start(); await h.run(12000);
+  h.site.ad = false; await h.run(9000);
+  assert.equal(h.last().kind, 'loading');
+  await h.run(2000);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chưa lấy được danh sách phụ đề. Hãy tải lại trang.']);
+  h.site.tracks = [VI]; await h.run(1500);
   assert.equal(h.last().kind, 'reading');
 });

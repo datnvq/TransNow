@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TransNow",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Thuyết minh tiếng Việt cho video web (dùng cá nhân).",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAviNf4SRFXbQNYLUiwmvlHdarbsqb/aDGpyHeV7D4pAzjkcQrIPIiV6yTExfFTgsNh66ugBXmhGIPgm68LUHvFMzSl+dh0xmvlW0tCY1SIsWa/DdUDUZ8Eqs7aIgMke7dkr4AYmSxreXGh7kljJZ+kGw8Uo49+ltIBAGUCLXYWzqfv0vRG3hkwH0zN7ZiGmC1C4DjTHU2Vgs4Iibwnn/5kwSHBHQi2Ty1wPfuBBRF/+Zs/fht9mxV2dJGLqUWv5cDVYX5qhAkRNduJ2fH5VnFAeOLpMR21hr7b+mMOWC6edvozKH3l9UIHMt5uFTQGTLcqAICrMf8iOFa8wKfbdZruwIDAQAB",
   "minimum_chrome_version": "120",
@@ -39,6 +39,36 @@
         "core/words.js",
         "core/hearing.js",
         "core/page-audio.js",
+        "core/schedule.js",
+        "core/batches.js",
+        "core/session.js",
+        "core/audio.js",
+        "core/settings.js",
+        "core/panel.js",
+        "core/main.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.udemy.com/*"
+      ],
+      "js": [
+        "sites/udemy/page.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.udemy.com/*"
+      ],
+      "js": [
+        "core/webvtt.js",
+        "sites/udemy/adapter.js",
+        "core/tracks.js",
+        "core/sentences.js",
+        "core/words.js",
         "core/schedule.js",
         "core/batches.js",
         "core/session.js",
