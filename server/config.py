@@ -1,4 +1,5 @@
 """Cấu hình cố định của chương trình trên máy."""
+import os
 from pathlib import Path
 
 from .install import Download
@@ -10,6 +11,10 @@ EXTENSION_ID = "dcdmcdclbgclnljcdekfddoljadglhjd"  # suy ra từ "key" trong ext
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 MANIFEST = ROOT / "extension" / "manifest.json"
+
+# Có driver NVIDIA thì có tệp này. Bộ dịch cần nó, và phần nghe vô ích khi không dịch được.
+NVIDIA_DRIVER = Path(os.environ["SystemRoot"]) / "System32" / "nvcuda.dll"
+NO_NVIDIA = "Máy không có card NVIDIA hoặc chưa cài driver, nên chỉ đọc được video có phụ đề Việt."
 
 LLAMA_DIR = DATA_DIR / "llama"
 _LLAMA = "https://github.com/ggml-org/llama.cpp/releases/download/b13683/"
@@ -69,3 +74,8 @@ LISTENER_FILES = [
         ("config.json", 221, "eaab520009b972fb278a2ecdadb80661031aac7d14cda8b23b6a89eefe1ddd1c"),
     ]
 ]
+
+
+def wanted_files() -> list[Download]:
+    """Những gì đáng tải cho máy này."""
+    return VOICE_FILES + (TRANSLATOR_FILES + LISTENER_FILES if NVIDIA_DRIVER.exists() else [])

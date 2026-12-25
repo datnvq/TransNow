@@ -22,11 +22,19 @@ class ListenerUnavailable(Exception):
 
 
 class Listener:
-    def __init__(self, load: Callable, files_present: Callable[[], bool], idle_seconds: float = 300, retry_seconds: float = 30):
+    def __init__(
+        self,
+        load: Callable,
+        files_present: Callable[[], bool],
+        idle_seconds: float = 300,
+        retry_seconds: float = 30,
+        missing_message: str = MISSING,
+    ):
         self._load = load
         self._files_present = files_present
         self._idle_seconds = idle_seconds
         self._retry_seconds = retry_seconds
+        self._missing_message = missing_message
         self._lock = threading.Lock()  # mỗi lúc chỉ nạp hoặc nghe một việc
         self._model = None
         self._timer: threading.Timer | None = None
@@ -40,7 +48,7 @@ class Listener:
         if self._broken:
             return {"state": "error", "message": FAILED}
         if not self._files_present():
-            return {"state": "missing", "message": MISSING}
+            return {"state": "missing", "message": self._missing_message}
         return {"state": "off", "message": ""}
 
     def hear(self, pcm: bytes) -> dict:
@@ -82,7 +90,7 @@ class Listener:
         if self._broken and time.monotonic() < self._retry_at:
             raise ListenerUnavailable(FAILED)
         if not self._files_present():
-            raise ListenerUnavailable(MISSING)
+            raise ListenerUnavailable(self._missing_message)
         try:
             self._model = self._load()
         except Exception as error:

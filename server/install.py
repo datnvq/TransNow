@@ -107,7 +107,7 @@ def main(downloads: list[Download], lock_file: Path) -> int:
 def _download(missing: list[Download]) -> int:
     if not missing:
         return 0
-    print(f"Tải giọng đọc, phần nghe và phần dịch, khoảng {gigabytes(sum(d.bytes for d in missing))}. Chỉ tải một lần.", flush=True)
+    print(f"Tải giọng đọc và các mô hình, khoảng {gigabytes(sum(d.bytes for d in missing))}. Chỉ tải một lần.", flush=True)
     try:
         for d in missing:
             fetch(d, lambda have, d=d: print(f"\r  {d.path.name}: {100 * have // d.bytes}%", end="", flush=True))
@@ -119,7 +119,9 @@ def _download(missing: list[Download]) -> int:
 
 
 if __name__ == "__main__":
-    from .config import DATA_DIR, LISTENER_FILES, TRANSLATOR_FILES, VOICE_FILES
+    from .config import DATA_DIR, NO_NVIDIA, NVIDIA_DRIVER, wanted_files
 
     sys.stdout.reconfigure(encoding="utf-8")
-    sys.exit(main(VOICE_FILES + TRANSLATOR_FILES + LISTENER_FILES, DATA_DIR / "install.lock"))
+    if not NVIDIA_DRIVER.exists():
+        print(NO_NVIDIA, flush=True)
+    sys.exit(main(wanted_files(), DATA_DIR / "install.lock"))

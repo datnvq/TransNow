@@ -1,7 +1,8 @@
 """Mô hình nghe đã chọn ngày 24/12/2026: Parakeet TDT 0.6B v2 của NVIDIA (CC BY 4.0), chạy bằng CPU."""
+from .. import config
 from ..config import LISTENER_DIR, LISTENER_FILES
 from ..install import missing_files
-from .service import Listener
+from .service import MISSING, Listener
 
 THREADS = 4  # chừa CPU cho giọng đọc
 
@@ -18,4 +19,5 @@ def _load():
 
 
 def local_listener() -> Listener:
-    return Listener(_load, lambda: not missing_files(LISTENER_FILES))
+    message = MISSING if config.NVIDIA_DRIVER.exists() else config.NO_NVIDIA
+    return Listener(_load, lambda: not missing_files(LISTENER_FILES), missing_message=message)

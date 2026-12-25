@@ -2,6 +2,11 @@
 
 Số phiên bản là `version` trong `extension/manifest.json`. Bản mới nhất ở trên cùng.
 
+## 0.9.0
+
+- Cài và cập nhật bằng một dòng lệnh PowerShell, tự cài Python khi máy chưa có.
+- Máy không có card NVIDIA thì không tải phần dịch và nghe, đỡ 6,3 GB.
+
 ## 0.8.1
 
 - Phát hành dưới giấy phép Apache 2.0, kèm tài liệu cho người đóng góp và kiểm thử tự động.

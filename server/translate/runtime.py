@@ -38,6 +38,7 @@ class LlamaRuntime:
         load_seconds: float = 120,
         retry_seconds: float = 30,
         missing: Callable[[], bool] = lambda: False,
+        missing_message: str = MISSING,
     ):
         self._command = command
         self._log_file = log_file
@@ -45,6 +46,7 @@ class LlamaRuntime:
         self._load_seconds = load_seconds
         self._retry_seconds = retry_seconds
         self._missing = missing
+        self._missing_message = missing_message
         self._lock = threading.Lock()
         self._state = "off"
         self._message = ""
@@ -63,7 +65,7 @@ class LlamaRuntime:
             return {"state": self._state, "message": self._message}
 
     def _note_missing(self) -> None:
-        self._state, self._message = ("missing", MISSING) if self._missing() else ("off", "")
+        self._state, self._message = ("missing", self._missing_message) if self._missing() else ("off", "")
 
     def set_idle(self, seconds: float) -> None:
         self._idle_seconds = seconds

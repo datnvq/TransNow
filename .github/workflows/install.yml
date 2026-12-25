@@ -1,0 +1,58 @@
+name: Cài thử
+
+# Chạy đúng dòng lệnh trong README trên máy sạch, chưa có Python và không có card NVIDIA.
+# Tải khoảng 800 MB, nên chỉ chạy khi phần cài đặt thay đổi.
+on:
+  workflow_dispatch:
+  push:
+    paths: [install.ps1, run.bat, cai-dat.bat, requirements.txt, server/config.py, server/guide.py, server/install.py, .github/workflows/install.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Cài, mở và đọc thử một câu
+        env:
+          TRANSNOW_ZIP: https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip
+          SCRIPT: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1
+        run: |
+          Remove-Item HKLM:\Software\Python, HKCU:\Software\Python -Recurse -ErrorAction SilentlyContinue
+          $env:Path = ($env:Path -split ';' | Where-Object { -not (Test-Path (Join-Path $_ 'python.exe') -ErrorAction SilentlyContinue) }) -join ';'
+          if (Get-Command python -ErrorAction SilentlyContinue) { throw 'Vẫn còn Python, lượt thử này không đúng.' }
+
+          irm $env:SCRIPT | iex
+
+          $home_ = Join-Path $env:USERPROFILE 'TransNow'
+          & "$home_\.venv\Scripts\python.exe" --version
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'TransNow.lnk'))) { throw 'Thiếu biểu tượng.' }
+          if (Test-Path "$home_\data\llama") { throw 'Máy không có NVIDIA mà vẫn tải phần dịch.' }
+
+          $code = @'
+          import json, sys, time, urllib.request
+          sys.path.insert(0, sys.argv[1])
+          from server.config import EXTENSION_ID
+          def call(path, body):
+              request = urllib.request.Request("http://127.0.0.1:8765" + path, json.dumps(body).encode(),
+                  {"Content-Type": "application/json", "Origin": "chrome-extension://" + EXTENSION_ID})
+              return urllib.request.urlopen(request, timeout=60).read()
+          for _ in range(60):
+              try:
+                  status = json.loads(call("/status", {}))
+                  if status["ready"]: break
+              except OSError: pass
+              time.sleep(1)
+          print(ascii(status))
+          audio = call("/speak", {"text": "Xin chào, đây là bản cài thử."})
+          print(len(audio), audio[:4])
+          assert status["engine"] == "vieneu" and len(audio) > 50000
+          '@
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\thu.py", $code)
+          & "$home_\.venv\Scripts\python.exe" "$env:RUNNER_TEMP\thu.py" $home_
+          if ($LASTEXITCODE) { Get-Content "$home_\data\transnow.log" -ErrorAction SilentlyContinue; throw 'Chương trình chưa chạy được.' }

@@ -26,20 +26,25 @@ Hiện hỗ trợ **YouTube** và **Udemy**, trên **Windows** với **Microsoft
 ## Yêu cầu
 
 - Windows 10 hoặc 11 bản 64-bit. Mới thử trên Windows 11.
-- Python 3.12 trở lên. Chưa có thì cài bằng `winget install Python.Python.3.13`.
 - Khoảng 8 GB ổ đĩa, và nên có 16 GB RAM.
 - Card NVIDIA còn trống khoảng 3,5 GB bộ nhớ, dùng cho phần dịch. Không có card thì vẫn đọc được video có phụ đề Việt.
 
 ## Cài đặt
 
-1. Tải mã nguồn về một thư mục cố định:
+1. Bấm chuột phải vào nút Start, chọn **Terminal** hoặc **PowerShell**, dán dòng này rồi bấm Enter:
+   ```powershell
+   irm https://raw.githubusercontent.com/datnvq/TransNow/main/install.ps1 | iex
    ```
-   git clone https://github.com/datnvq/TransNow.git
-   ```
-2. Bấm đúp `cai-dat.bat`. Nó tải thư viện, giọng đọc và các mô hình, rồi tạo biểu tượng **TransNow** trên màn hình nền. Mất mạng giữa chừng thì mở lại để tải tiếp.
-3. Làm theo hai bước hiện trong cửa sổ đó để thêm tiện ích vào Edge. Địa chỉ và đường dẫn đã được chép sẵn, chỉ cần dán.
+   Nó tự cài Python nếu máy chưa có, tải TransNow vào thư mục `TransNow` trong thư mục người dùng, rồi tải thư viện, giọng đọc và các mô hình. Cuối cùng nó tạo biểu tượng **TransNow** trên màn hình nền. Mất mạng giữa chừng thì chạy lại dòng đó để tải tiếp.
+2. Làm theo hai bước hiện trong cửa sổ đó để thêm tiện ích vào Edge. Địa chỉ và đường dẫn đã được chép sẵn, chỉ cần dán.
 
-Trình duyệt không cho chương trình tự cài tiện ích, nên bước 3 phải làm tay một lần. Đừng chuyển hay xóa thư mục TransNow sau khi cài.
+Máy không có card NVIDIA thì chỉ tải khoảng 800 MB, và chỉ đọc được video có phụ đề Việt.
+
+**Cập nhật:** bấm **Tắt hẳn** trong cửa sổ TransNow rồi chạy lại dòng lệnh trên. Bản dịch, cài đặt và mô hình được giữ nguyên.
+
+**Cài bằng tay:** cài Python 3.12 đến 3.14, chạy `git clone https://github.com/datnvq/TransNow.git`, rồi bấm đúp `cai-dat.bat`.
+
+Trình duyệt không cho chương trình tự cài tiện ích, nên bước 2 phải làm tay một lần. Đừng chuyển hay xóa thư mục TransNow sau khi cài.
 
 Tiện ích phải có ID `dcdmcdclbgclnljcdekfddoljadglhjd`, ID khác thì chương trình sẽ từ chối. Chrome cũng cài tương tự tại `chrome://extensions`, nhưng chưa được thử.
 
