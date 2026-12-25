@@ -26,9 +26,11 @@ $s.Save($file)
 
 def powershell(script: str, **values: str) -> str:
     """Đường dẫn đi qua biến môi trường, nên dấu nháy hay chữ có dấu không làm hỏng lệnh."""
+    # Mở từ PowerShell 7 thì biến này trỏ tới module của bản 7, PowerShell 5 nạp vào sẽ hỏng.
+    inherited = {name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}
     done = subprocess.run(
         ["powershell.exe", "-NoProfile", "-Command", "$ErrorActionPreference = 'Stop';" + script],
-        env={**os.environ, **values}, stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=30,
+        env={**inherited, **values}, stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=30,
     )
     return done.stdout.decode("utf-8", "replace")
 

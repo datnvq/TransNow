@@ -29,7 +29,10 @@ jobs:
           $env:Path = ($env:Path -split ';' | Where-Object { -not (Test-Path (Join-Path $_ 'python.exe') -ErrorAction SilentlyContinue) }) -join ';'
           if (Get-Command python -ErrorAction SilentlyContinue) { throw 'Van con Python, luot thu nay khong dung.' }
 
-          irm $env:SCRIPT | iex
+          irm $env:SCRIPT | iex 6>&1 | Tee-Object -Variable out
+          if (-not (Test-Path (Join-Path $env:USERPROFILE 'TransNow\.venv\Scripts\python.exe'))) {
+            throw (($out | Select-Object -Last 12 | Out-String) -replace '\r?\n', '%0A')
+          }
 
           $home_ = Join-Path $env:USERPROFILE 'TransNow'
           & "$home_\.venv\Scripts\python.exe" --version

@@ -73,3 +73,8 @@ def test_shortcut_starts_run_bat_minimized(tmp_path, monkeypatch):
     while not (root / "ket-qua.txt").exists() and time.monotonic() < deadline:
         time.sleep(0.1)
     assert (root / "ket-qua.txt").exists()
+
+
+def test_ignores_modules_inherited_from_powershell_7(tmp_path, monkeypatch):
+    monkeypatch.setenv("PSModulePath", str(tmp_path))
+    assert str(tmp_path) not in guide.powershell("$env:PSModulePath")

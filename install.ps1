@@ -66,7 +66,9 @@
         try {
             $zip = Join-Path $temp 'main.zip'
             Invoke-WebRequest $source -OutFile $zip -UseBasicParsing
-            Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $temp 'moi')
+            # Không dùng Expand-Archive: PowerShell 5 có thể nạp nhầm bản của PowerShell 7 và hỏng.
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $temp 'moi'))
             $new = Get-ChildItem -LiteralPath (Join-Path $temp 'moi') -Directory | Select-Object -First 1
             if (-not (Test-Path -LiteralPath (Join-Path $new.FullName 'run.bat'))) { throw 'Gói tải về bị sai. Hãy thử lại sau.' }
             New-Item -ItemType Directory -Force $folder | Out-Null
