@@ -114,7 +114,7 @@ def _download(missing: list[Download]) -> int:
             print(flush=True)
     except (OSError, http.client.HTTPException, DownloadError, zipfile.BadZipFile) as error:
         print(f"\nChưa tải xong phần nghe và dịch: {error}.")
-        print("Video có phụ đề Việt vẫn dùng được. Mở lại run.bat khi có mạng để tải tiếp.", flush=True)
+        print("Video có phụ đề Việt vẫn dùng được. Mở lại TransNow khi có mạng để tải tiếp.", flush=True)
     return 0
 
 

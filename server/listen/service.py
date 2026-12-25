@@ -12,8 +12,8 @@ RATE = 16000
 MAX_BYTES = 30 * RATE * 2
 SURE_ENOUGH = -0.3  # đoạn từ 8 giây: tiếng Anh từ -0,11 trở lên, tiếng Việt từ -0,44 trở xuống
 FEW_TOKENS = 8  # ít hơn thì chưa đủ để nói là tiếng khác
-MISSING = "Chưa có mô hình nghe. Hãy mở lại run.bat khi có mạng."
-FAILED = "Phần nghe bị lỗi. Hãy đóng run.bat rồi mở lại."
+MISSING = "Chưa có mô hình nghe. Hãy bấm lại biểu tượng TransNow khi có mạng để tải."
+FAILED = "Phần nghe bị lỗi. Hãy tắt hẳn TransNow rồi mở lại."
 
 
 class ListenerUnavailable(Exception):

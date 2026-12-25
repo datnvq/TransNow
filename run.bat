@@ -29,8 +29,7 @@ if errorlevel 2 goto stop
 
 if "%~1"=="cai-dat" "%PY%" -m server.guide
 
-"%PY%" -m server
-if errorlevel 1 goto stop
+start "" .venv\Scripts\pythonw.exe -m server.desktop
 exit /b 0
 
 :failed

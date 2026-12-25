@@ -71,3 +71,10 @@ test('thư mục có bản khác thì tự tải lại, mỗi bản chỉ thử 
   assert.equal(await statusFrom('1.1.0'), 1); // tải lại rồi mà vẫn khác: không lặp mãi
   assert.equal(await statusFrom('1.2.0'), 2);
 });
+
+test('cho chương trình biết phiên bản tiện ích đang chạy', async () => {
+  let sent;
+  globalThis.fetch = async (url, options) => { sent = JSON.parse(options.body); return Response.json({ ready: true }); };
+  await ask({ type: 'status' });
+  assert.deepEqual(sent, { version: '1.0.0' });
+});

@@ -315,7 +315,7 @@ test('một câu cả hai giọng đều không đọc được thì bỏ riêng
 test('giọng hỏng hẳn dù chương trình vẫn báo sẵn sàng: báo lỗi, sửa xong thì đọc tiếp', async () => {
   const h = setup({ lines: { V1: linesOf('A', 100) } }); h.unavailable = true; h.session.start();
   await h.run(5000);
-  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Giọng đọc bị lỗi. Hãy đóng run.bat rồi mở lại.']);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Giọng đọc bị lỗi. Hãy tắt hẳn TransNow rồi mở lại.']);
   h.unavailable = false; await h.run(9000);
   assert.equal(h.last().kind, 'reading');
   assert.ok(h.spoken.length >= 1);
@@ -411,9 +411,9 @@ test('mô hình dịch đang nạp: báo rõ, không mất câu nào, xong thì 
 });
 
 test('thiếu mô hình hoặc hết bộ nhớ: hiện cách xử lý, có lại thì tự chạy', async () => {
-  const h = english(); h.translator = 'missing'; h.translatorMessage = 'Chưa có mô hình dịch. Hãy đóng run.bat rồi mở lại để tải.'; h.session.start();
+  const h = english(); h.translator = 'missing'; h.translatorMessage = 'Chưa có mô hình dịch. Hãy bấm lại biểu tượng TransNow khi có mạng để tải.'; h.session.start();
   await h.run(3000);
-  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chưa có mô hình dịch. Hãy đóng run.bat rồi mở lại để tải.']);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chưa có mô hình dịch. Hãy bấm lại biểu tượng TransNow khi có mạng để tải.']);
   h.translator = 'ready'; h.translatorMessage = ''; await h.run(9000);
   assert.equal(h.last().kind, 'reading');
 });

@@ -22,7 +22,7 @@ function toBase64(bytes) {
 async function handle(message) {
   try {
     if (message.type === 'status') {
-      const response = await post('/status');
+      const response = await post('/status', { version: chrome.runtime.getManifest().version });
       if (!response.ok) return { ok: false, error: 'offline' };
       return { ok: true, status: await response.json() };
     }

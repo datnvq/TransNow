@@ -23,7 +23,7 @@
   const TEXT = {
     offline: 'Chương trình chưa bật. Hãy bấm đúp biểu tượng TransNow trên màn hình nền.',
     voiceLoading: 'Đang nạp giọng đọc',
-    voiceBroken: 'Giọng đọc bị lỗi. Hãy đóng run.bat rồi mở lại.',
+    voiceBroken: 'Giọng đọc bị lỗi. Hãy tắt hẳn TransNow rồi mở lại.',
     captionLoading: 'Đang lấy phụ đề',
     noCaption: 'Video này không có phụ đề Việt, Anh, Hàn, Trung hoặc Nhật.',
     noSpeech: 'Phụ đề của video này không có lời nói.',

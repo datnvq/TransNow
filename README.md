@@ -20,10 +20,10 @@ Chrome cũng làm tương tự tại `chrome://extensions`, nhưng chưa thử t
 
 ## Mỗi lần dùng
 
-1. Bấm đúp biểu tượng **TransNow** trên màn hình nền (hoặc `run.bat`), để cửa sổ đó mở. Biểu tượng mở cửa sổ thu nhỏ dưới thanh tác vụ. Sau lần đầu thì không cần mạng để dịch và đọc.
+1. Bấm đúp biểu tượng **TransNow** trên màn hình nền (hoặc `run.bat`). Cửa sổ TransNow hiện ra và báo **Sẵn sàng** sau khoảng 10 giây. Sau lần đầu thì không cần mạng để dịch và đọc.
 2. Mở video YouTube hoặc bài học Udemy, rê chuột lên video, bấm nút **TransNow**, rồi **Bật thuyết minh**.
 
-Đóng cửa sổ `run.bat` là tắt chương trình.
+**Bấm X** thì TransNow vẫn chạy ngầm, cạnh đồng hồ: bấm biểu tượng đó để mở lại cửa sổ. **Tắt hẳn** bằng nút trong cửa sổ, hoặc bấm chuột phải vào biểu tượng cạnh đồng hồ. Mỗi lúc chỉ có một bản chạy, bấm biểu tượng lần nữa chỉ hiện lại cửa sổ đang có.
 
 Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây để nạp mô hình. Video đã dịch rồi thì xem lại không phải dịch lại. Không dịch gì trong 5 phút thì card đồ họa được trả lại.
 
@@ -51,12 +51,14 @@ Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây �
 | Video này không nói tiếng Anh | Hiện chỉ nghe được tiếng Anh. Chọn video khác. |
 | Chưa nghe được tiếng của video này | Tải lại trang rồi bật lại. |
 | Trang này khóa bản quyền | Video này chỉ đọc được khi có phụ đề. |
-| Chưa có mô hình nghe | Đóng `run.bat` rồi mở lại khi có mạng để tải. |
-| Phần nghe bị lỗi | Đóng `run.bat` rồi mở lại. |
+| Chưa có mô hình nghe | Bấm lại biểu tượng TransNow khi có mạng để tải. |
+| Phần nghe bị lỗi | Tắt hẳn TransNow rồi mở lại. |
 | Phụ đề của video này không có lời nói | Phụ đề chỉ có chú thích như [âm nhạc]. Chọn video khác. |
-| Chưa có mô hình dịch | Đóng `run.bat` rồi mở lại khi có mạng để tải. |
+| Chưa có mô hình dịch | Bấm lại biểu tượng TransNow khi có mạng để tải. |
 | Không nạp được mô hình dịch | Đóng game hoặc phần mềm nặng đang dùng card đồ họa. Chương trình tự thử lại. |
-| Đang dùng giọng An của Windows | VieNeu bị lỗi. Đóng `run.bat` rồi mở lại. |
+| Đang dùng giọng An của Windows | VieNeu bị lỗi. Tắt hẳn TransNow rồi mở lại. |
+
+Lỗi của chương trình được ghi vào `data/transnow.log`.
 
 Không thấy nút TransNow: tải lại trang. 
 

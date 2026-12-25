@@ -21,7 +21,7 @@ LOAD_FAILED = (
     "Không nạp được mô hình dịch. Có thể card đồ họa đang hết bộ nhớ: "
     "đóng game hoặc phần mềm nặng rồi thử lại."
 )
-MISSING = "Chưa có mô hình dịch. Hãy đóng run.bat rồi mở lại để tải."
+MISSING = "Chưa có mô hình dịch. Hãy bấm lại biểu tượng TransNow khi có mạng để tải."
 LOADING = "Đang nạp mô hình dịch"
 
 

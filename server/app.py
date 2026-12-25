@@ -20,6 +20,10 @@ Text = Annotated[str, Field(min_length=1, max_length=MAX_TEXT)]
 Name = Annotated[str, Field(min_length=1, max_length=200)]
 
 
+class StatusRequest(BaseModel):
+    version: Annotated[str, Field(max_length=20)] | None = None
+
+
 class SpeakRequest(BaseModel):
     text: str
     voice: str | None = None
@@ -56,9 +60,10 @@ def extension_version() -> str | None:
         return None
 
 
-def create_app(voices, translator=None, listener=None) -> FastAPI:
+def create_app(voices, translator=None, listener=None, on_show=None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(OnlyOwnExtension)
+    app.state.extension_seen = None  # phiên bản tiện ích đã hỏi; rỗng khi là bản cũ
     extension = extension_version()  # đọc một lần: sửa mã khi đang chạy thì chưa ảnh hưởng tiện ích
 
     @app.exception_handler(RequestValidationError)
@@ -66,10 +71,20 @@ def create_app(voices, translator=None, listener=None) -> FastAPI:
         return JSONResponse({"detail": "Yêu cầu không đúng dạng."}, 400)
 
     @app.post("/status")
-    def status():
+    def status(request: StatusRequest | None = None):
+        if request:
+            app.state.extension_seen = request.version or ""
         state = translator.state() if translator else {"state": "missing", "message": MISSING}
         hearing = listener.state() if listener else {"state": "missing", "message": NO_LISTENER}
         return {**voices.status(), "translator": state, "listener": hearing, "extension": extension}
+
+    @app.post("/show")
+    def show():
+        """Bấm biểu tượng khi TransNow đã chạy: hiện cửa sổ đang có."""
+        if on_show is None:
+            raise HTTPException(404)
+        on_show()
+        return {"ok": True}
 
     @app.post("/translate")
     def translate(request: TranslateRequest):
