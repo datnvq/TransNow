@@ -62,14 +62,15 @@ def announce(voices: VoiceManager) -> None:
     if status["message"]:
         print(status["message"], flush=True)
     if status["ready"]:
-        print("Sẵn sàng. Mở YouTube và bấm nút TransNow trên video. Đóng cửa sổ này là tắt.", flush=True)
+        print("Sẵn sàng. Mở video YouTube hoặc Udemy và bấm nút TransNow trên video. Đóng cửa sổ này là tắt.", flush=True)
 
 
 def main(port: int = PORT) -> int:
     held = hold_port(port)
     if held is None:
-        print(why_port_is_held(port))
-        return 1
+        reason = why_port_is_held(port)
+        print(reason, flush=True)
+        return 0 if reason == ALREADY_RUNNING else 1  # đang chạy rồi thì cửa sổ thừa tự đóng
     if READY_FILE.exists():
         print("Đang nạp giọng đọc, khoảng 10 giây.", flush=True)
     else:

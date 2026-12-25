@@ -52,7 +52,7 @@ def test_second_start_says_already_running(capsys, monkeypatch):
         while not server.started:
             pass
         assert program.port_problem(port) == program.ALREADY_RUNNING
-        assert program.main(port=port) == 1
+        assert program.main(port=port) == 0
         assert "TransNow đang chạy rồi" in capsys.readouterr().out
     finally:
         server.should_exit = True
@@ -80,7 +80,7 @@ def test_two_starts_at_once_say_already_running(capsys, monkeypatch):
     thread = threading.Timer(0.5, server.run, kwargs={"sockets": [first]})
     thread.start()
     try:
-        assert program.main(port=port) == 1
+        assert program.main(port=port) == 0
         assert "TransNow đang chạy rồi" in capsys.readouterr().out
     finally:
         server.should_exit = True

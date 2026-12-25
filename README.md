@@ -20,7 +20,7 @@ Chrome cũng làm tương tự tại `chrome://extensions`, nhưng chưa thử t
 
 ## Mỗi lần dùng
 
-1. Bấm đúp `run.bat`, để cửa sổ đó mở. Sau lần đầu thì không cần mạng để dịch và đọc.
+1. Bấm đúp biểu tượng **TransNow** trên màn hình nền (hoặc `run.bat`), để cửa sổ đó mở. Biểu tượng mở cửa sổ thu nhỏ dưới thanh tác vụ. Sau lần đầu thì không cần mạng để dịch và đọc.
 2. Mở video YouTube hoặc bài học Udemy, rê chuột lên video, bấm nút **TransNow**, rồi **Bật thuyết minh**.
 
 Đóng cửa sổ `run.bat` là tắt chương trình.
