@@ -103,7 +103,6 @@ Trang video ── tiện ích Edge ── 127.0.0.1:8765 ── chương trình
 | `extension/sites/` | Phần riêng của từng trang. Thêm trang mới thì viết ở đây |
 | `server/` | Chương trình trên máy, cửa sổ và biểu tượng cạnh đồng hồ |
 | `server/listen/`, `server/translate/`, `server/voices/` | Nghe, dịch, đọc |
-| `docs/superpowers/` | Bản thiết kế và kế hoạch của từng phần |
 | `data/` | Mô hình, bản dịch và cài đặt. Không nằm trong mã nguồn |
 
 ## Phát triển
