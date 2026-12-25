@@ -35,6 +35,7 @@ class TranslateRequest(BaseModel):
     track: Name
     kind: Literal["manual", "auto"]
     style: Literal["course", "casual"]
+    lang: Literal["en", "ko", "zh", "ja"] = "en"
     before: Annotated[list[Text], Field(max_length=5)] = []
     sentences: Annotated[list[Sentence], Field(min_length=1, max_length=20)]
 

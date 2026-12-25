@@ -29,13 +29,24 @@ AUTO = (
     "The subtitles come from speech recognition: there is no punctuation and some words are misheard. "
     "Fix them from context and add punctuation."
 )
+LANGUAGES = {"en": "English", "ko": "Korean", "zh": "Chinese", "ja": "Japanese"}
+FOREIGN = (  # thêm cho tiếng khác tiếng Anh; lời nhắc tiếng Anh giữ nguyên để bản dịch đã lưu còn dùng được
+    "\nWrite Chinese personal names in their Sino-Vietnamese form, and Korean or Japanese names in Latin letters. "
+    "Never leave {name} characters in the translation."
+)
+FOREIGN_TERMS = " Write technical terms in English even when the subtitle writes them in {name}."
+DENSE = re.compile("[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")  # một chữ chứa nhiều nghĩa hơn chữ cái Latin
+MAX_FOREIGN = 0.2  # được nhắc tới một chữ nước ngoài, nhưng không được chép lại cả câu
 VIETNAMESE = re.compile("[àáâãèéêìíòóôõùúýăđĩũơưạ-ỹ]", re.IGNORECASE)
 LEAKED_JSON = re.compile(r'^"?vi"?\s*:\s*"?(.*?)"?\s*}?$', re.DOTALL)
 LOOP = re.compile(r"(\b\w.{0,39}?)(?:\W*\1){4,}", re.IGNORECASE)
 
 
-def build(kind: str, style: str, before: list[str], sentences: list[dict]) -> tuple[list[dict], dict, int]:
-    parts = ["Translate English video subtitles into Vietnamese for a voice-over.\n" + STYLES[style]]
+def build(kind: str, style: str, before: list[str], sentences: list[dict], lang: str = "en") -> tuple[list[dict], dict, int]:
+    name = LANGUAGES[lang]
+    parts = [f"Translate {name} video subtitles into Vietnamese for a voice-over.\n" + STYLES[style]]
+    if lang != "en":
+        parts[0] += (FOREIGN_TERMS if style == "course" else "").format(name=name) + FOREIGN.format(name=name)
     if kind == "auto":
         parts[0] += "\n" + AUTO
     parts[0] += (
@@ -49,7 +60,7 @@ def build(kind: str, style: str, before: list[str], sentences: list[dict]) -> tu
         'no longer than "max" characters.'
     )
     limits = {str(s["id"]): max(12, round(s["ms"] / MS_PER_CHAR * SPEED_UP)) for s in sentences}
-    data = {str(s["id"]): {"en": s["text"], "max": limits[str(s["id"])]} for s in sentences}
+    data = {str(s["id"]): {lang: s["text"], "max": limits[str(s["id"])]} for s in sentences}
     parts.append(json.dumps(data, ensure_ascii=False, indent=0))
     schema = {
         "type": "object",
@@ -57,7 +68,7 @@ def build(kind: str, style: str, before: list[str], sentences: list[dict]) -> tu
         "required": list(data),
         "additionalProperties": False,
     }
-    max_tokens = sum(max(len(s["text"]), 20) + 20 for s in sentences)
+    max_tokens = sum(max(len(s["text"]) + 2 * len(DENSE.findall(s["text"])), 20) + 20 for s in sentences)
     return [{"role": "user", "content": "\n\n".join(parts)}], schema, max_tokens
 
 
@@ -90,9 +101,12 @@ def _usable(text: str, source: str) -> bool:
         return False
     if LOOP.search(text):
         return False
+    if len(DENSE.findall(text)) > MAX_FOREIGN * len(re.findall(r"\w", text)):
+        return False
     if len(source.split()) >= 5 and source.lower() in text.lower():
         return False  # chép lại câu tiếng Anh rồi mới dịch
     # Từ có sẵn trong câu gốc không chứng tỏ gì: tiếng Anh cũng có "café".
     known = set(re.findall(r"\w+", source.lower()))
     new = [w for w in re.findall(r"\w+", text.lower()) if w not in known]
-    return len(source.split()) < 4 or any(VIETNAMESE.search(w) for w in new)
+    short = len(text.split()) < 4 if DENSE.search(source) else len(source.split()) < 4
+    return short or any(VIETNAMESE.search(w) for w in new)

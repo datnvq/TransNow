@@ -25,7 +25,7 @@ class Translator:
         """Nạp mô hình trước, khi biết chắc sắp có câu cần dịch."""
         self._runtime.ensure()
 
-    def translate(self, site: str, video: str, track: str, kind: str, style: str, before: list[str], sentences: list[dict]) -> dict:
+    def translate(self, site: str, video: str, track: str, kind: str, style: str, before: list[str], sentences: list[dict], lang: str = "en") -> dict:
         scope = (site, video, track, style, ENGINE, self._model, prompts.VERSION)
         saved = self._cache.get(scope, [s["text"] for s in sentences])
         texts = {s["id"]: saved[s["text"]] for s in sentences if s["text"] in saved}
@@ -38,7 +38,7 @@ class Translator:
             seconds = deadline - time.monotonic()
             if not left or seconds <= 0:
                 break
-            found = self._ask(kind, style, before, left, seconds)
+            found = self._ask(kind, style, before, left, lang, seconds)
             self._cache.put(scope, {s["text"]: found[s["id"]] for s in left if s["id"] in found})
             texts |= found
             left = [s for s in left if s["id"] not in found]
@@ -52,8 +52,8 @@ class Translator:
         if state["state"] != "ready":
             raise TranslatorUnavailable(state["message"])
 
-    def _ask(self, kind: str, style: str, before: list[str], sentences: list[dict], seconds: float) -> dict[int, str]:
-        messages, schema, max_tokens = prompts.build(kind, style, before, sentences)
+    def _ask(self, kind: str, style: str, before: list[str], sentences: list[dict], lang: str, seconds: float) -> dict[int, str]:
+        messages, schema, max_tokens = prompts.build(kind, style, before, sentences, lang)
         try:
             return prompts.read(self._runtime.chat(messages, schema, max_tokens, seconds=seconds, **self._options), sentences)
         except TranslatorUnavailable:

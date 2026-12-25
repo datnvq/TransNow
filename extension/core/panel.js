@@ -39,7 +39,7 @@
 
   TN.styleHint = (kind, translating) => (kind === 'reading' && !translating
     ? 'Video này có sẵn phụ đề Việt nên không cần dịch.'
-    : 'Áp dụng khi video phải dịch từ tiếng Anh.');
+    : 'Áp dụng khi video phải dịch.');
 
   // Trang có thể thay cả khung trình phát, nên phải theo dõi chuột ở khung đang dùng.
   TN.followMouse = (wake) => {

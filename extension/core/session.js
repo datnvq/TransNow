@@ -25,7 +25,7 @@
     voiceLoading: 'Đang nạp giọng đọc',
     voiceBroken: 'Giọng đọc bị lỗi. Hãy đóng run.bat rồi mở lại.',
     captionLoading: 'Đang lấy phụ đề',
-    noCaption: 'Video này không có phụ đề Việt hoặc Anh.',
+    noCaption: 'Video này không có phụ đề Việt, Anh, Hàn, Trung hoặc Nhật.',
     noSpeech: 'Phụ đề của video này không có lời nói.',
     captionFailed: 'Chưa lấy được phụ đề. Hãy tải lại trang.',
     noTracks: 'Chưa lấy được danh sách phụ đề. Hãy tải lại trang.',
@@ -169,7 +169,7 @@
     const startHearing = () => {
       hearing = TN.createHearing();
       sentences = [];
-      source = { track: HEARD_TRACK, kind: 'auto' };
+      source = { track: HEARD_TRACK, kind: 'auto', lang: 'en' };
       adapter.audio.start();
     };
 
@@ -188,15 +188,16 @@
         if (turn !== videoTurn) return;
         loadingTrack = false;
         captionProblem = null;
-        sentences = words ? TN.buildSentencesFromWords(words) : TN.buildSentences(lines);
+        sentences = words ? TN.buildSentencesFromWords(words) : TN.buildSentences(lines, track.lang);
         if (!sentences.length) captionProblem = TEXT.noSpeech;
         if (TN.isLang(track, 'vi')) return;
-        source = { track: track.id, kind: words || TN.looksUnpunctuated(lines) ? 'auto' : 'manual' };
+        source = { track: track.id, kind: words || TN.looksUnpunctuated(lines) ? 'auto' : 'manual', lang: TN.langOf(track) };
         sentences = sentences.map((s) => ({ ...s, source: s.text, text: null }));
       }, () => {
         if (turn !== videoTurn) return;
         loadingTrack = false;
-        if (adapter.audio) { startHearing(); return; } // có phụ đề mà trang không giao nội dung
+        // Có phụ đề mà trang không giao nội dung. Phần nghe chỉ hiểu tiếng Anh.
+        if (adapter.audio && !['ko', 'zh', 'ja'].includes(TN.langOf(track))) { startHearing(); return; }
         captionProblem = TEXT.captionFailed;
         captionRetryAt = clock.now() + CAPTION_RETRY_MS;
       });

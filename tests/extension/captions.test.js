@@ -14,6 +14,11 @@ test('thứ tự chọn track', () => {
   assert.equal(TN.pickTrack([t('en', 'auto'), t('en-GB', 'manual')]).id, 'manual.en-GB');
   assert.equal(TN.pickTrack([t('vi', 'auto'), t('en', 'auto')]).id, 'auto.en');
   assert.equal(TN.pickTrack([t('fr', 'manual')]), null);
+  assert.equal(TN.pickTrack([t('ko', 'manual'), t('en', 'auto')]).id, 'auto.en');
+  assert.equal(TN.pickTrack([t('ko', 'auto'), t('en', 'manual')]).id, 'manual.en');
+  assert.equal(TN.pickTrack([t('ko', 'auto'), t('zh-Hans', 'manual')]).id, 'manual.zh-Hans');
+  assert.equal(TN.pickTrack([t('ko', 'manual'), t('zh-TW', 'manual'), t('ja', 'manual'), t('ja', 'auto')]).id, 'manual.ja');
+  assert.equal(TN.pickTrack([t('fr', 'auto'), t('ja', 'auto')]).id, 'auto.ja');
   assert.equal(TN.pickTrack([]), null);
 });
 
@@ -84,4 +89,22 @@ test('dòng chồng giờ: mốc cuối không vượt mốc đầu câu sau', (
 
 test('dòng sai thứ tự được xếp lại', () => {
   assert.deepEqual(texts([line(2000, 3000, 'Hai.'), line(0, 1000, 'Một.')]), ['Một.', 'Hai.']);
+});
+
+test('Trung, Nhật: nối dòng không thêm dấu cách, hiểu dấu câu toàn khổ', () => {
+  const join = (...texts) => TN.buildSentences(texts.map((x, i) => line(1000 + i * 1000, 2000 + i * 1000, x))).map((s) => s.text);
+  assert.deepEqual(join('今天我们来学习', '数据库索引。', '没有索引呢？', '那就很慢！'), ['今天我们来学习数据库索引。', '没有索引呢？', '那就很慢！']);
+  assert.deepEqual(join('このAPI', 'server', 'を使います。」', '次へ'), ['このAPI serverを使います。」', '次へ']);
+  assert.deepEqual(join('오늘은 함께', '배워 봅시다.'), ['오늘은 함께 배워 봅시다.']);
+});
+test('bỏ chú thích và tên người nói trong ngoặc toàn khổ', () => {
+  assert.equal(TN.cleanText('（笑い声）'), '');
+  assert.equal(TN.cleanText('（太郎）こんにちは。'), 'こんにちは。');
+  assert.equal(TN.cleanText('【音乐】你好'), '你好');
+  assert.equal(TN.cleanText('♪～'), '');
+});
+test('phụ đề Trung, Nhật, Hàn không có dấu câu: mỗi dòng thường là một câu nên chỉ gộp ngắn', () => {
+  const lines = Array.from({ length: 40 }, (_, i) => line(i * 2000, i * 2000 + 1900, `第${i}句话`));
+  assert.ok(TN.buildSentences(lines, 'zh-CN').every((s) => s.endMs - s.startMs <= 5000));
+  assert.ok(TN.buildSentences(lines).some((s) => s.endMs - s.startMs > 5000));
 });

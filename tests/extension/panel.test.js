@@ -17,8 +17,8 @@ test('trang thay khung trình phát: theo dõi chuột chuyển sang khung mới
 });
 
 test('mục kiểu dịch nói rõ khi nào có tác dụng', () => {
-  assert.match(TN.styleHint('off', false), /phải dịch từ tiếng Anh/);
-  assert.match(TN.styleHint('loading', false), /phải dịch từ tiếng Anh/);
-  assert.match(TN.styleHint('reading', true), /phải dịch từ tiếng Anh/);
+  assert.match(TN.styleHint('off', false), /phải dịch/);
+  assert.match(TN.styleHint('loading', false), /phải dịch/);
+  assert.match(TN.styleHint('reading', true), /phải dịch/);
   assert.match(TN.styleHint('reading', false), /có sẵn phụ đề Việt/);
 });

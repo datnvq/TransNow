@@ -72,3 +72,8 @@ test('nhận ra phụ đề gần như không có dấu câu', () => {
   assert.equal(TN.looksUnpunctuated(lines(40, 2)), false);
   assert.equal(TN.looksUnpunctuated(lines(29, 0)), false);
 });
+
+test('từ tự động tiếng Nhật được nối liền, ngắt ở 。', () => {
+  const words = ['今日', 'は', 'API', 'を', '学びます。', '次', 'です。'].map((text, i) => ({ startMs: i * 300, text }));
+  assert.deepEqual(TN.buildSentencesFromWords(words).map((s) => s.text), ['今日はAPIを学びます。', '次です。']);
+});

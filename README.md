@@ -2,7 +2,7 @@
 
 Đọc thuyết minh tiếng Việt cho video đang phát trên trang web. Chạy hoàn toàn trên máy này.
 
-Hiện dùng được với **YouTube** và **Udemy**. Video có phụ đề Việt do người làm thì đọc luôn. Chỉ có phụ đề Anh, kể cả phụ đề tự động, thì dịch ngay trên máy rồi đọc. Không có phụ đề mà nói tiếng Anh thì chương trình tự nghe, dịch rồi đọc.
+Hiện dùng được với **YouTube** và **Udemy**. Video có phụ đề Việt do người làm thì đọc luôn. Chỉ có phụ đề **Anh, Hàn, Trung hoặc Nhật**, kể cả phụ đề tự động, thì dịch ngay trên máy rồi đọc. Không có phụ đề mà nói tiếng Anh thì chương trình tự nghe, dịch rồi đọc.
 
 Phần dịch cần card NVIDIA còn trống khoảng 3,5 GB bộ nhớ. Phần nghe chạy bằng CPU, thêm khoảng 1 GB RAM khi đang nghe.
 
@@ -27,14 +27,16 @@ Chrome cũng làm tương tự tại `chrome://extensions`, nhưng chưa thử t
 
 Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây để nạp mô hình. Video đã dịch rồi thì xem lại không phải dịch lại. Không dịch gì trong 5 phút thì card đồ họa được trả lại.
 
-**Udemy:** chỉ dùng phụ đề có sẵn của bài học, không cần bật CC. Bài không có phụ đề Việt hoặc Anh thì không thuyết minh được, vì video Udemy thường khóa bản quyền.
+**Udemy:** chỉ dùng phụ đề có sẵn của bài học, không cần bật CC. Bài không có phụ đề Việt, Anh, Hàn, Trung hoặc Nhật thì không thuyết minh được, vì video Udemy thường khóa bản quyền.
 
 **Video YouTube không có phụ đề, hoặc YouTube không giao nội dung phụ đề:** chương trình nghe trước phần tiếng mà YouTube đã tải sẵn, nên giọng đọc vẫn khớp video.
 - Vài câu trong 10 đến 30 giây đầu có thể bị bỏ, vì chưa kịp chuẩn bị. Muốn nghe đủ thì tua về đầu.
 - Nghe có thể sai, nhất là khi nhạc to hoặc nhiều người nói cùng lúc.
 - Tiếng chỉ nằm trong bộ nhớ và không rời khỏi máy. Chương trình không lưu tiếng, chỉ lưu bản dịch.
 
-**Kiểu dịch** trong bảng có tác dụng khi video phải dịch từ tiếng Anh, và nhớ riêng cho từng trang web:
+**Nhiều phụ đề cùng lúc:** chọn theo thứ tự Việt do người làm, Anh, rồi tới Hàn, Trung, Nhật. Phần nghe tiếng chỉ hiểu tiếng Anh.
+
+**Kiểu dịch** trong bảng có tác dụng khi video phải dịch, và nhớ riêng cho từng trang web:
 - **Khóa học:** sát nghĩa, giữ thuật ngữ tiếng Anh. Đây là mặc định trên YouTube và Udemy.
 - **Giải trí:** văn nói, ngắn gọn, hợp với phim.
 
@@ -43,7 +45,7 @@ Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây �
 | Bảng báo | Cách xử lý |
 |---|---|
 | Chương trình chưa bật | Bấm đúp `run.bat`. Video tự đọc tiếp, không cần tải lại trang. |
-| Video này không có phụ đề Việt hoặc Anh | Chọn bài học khác. |
+| Video này không có phụ đề Việt, Anh, Hàn, Trung hoặc Nhật | Chọn bài học khác. |
 | Chưa lấy được phụ đề, hoặc danh sách phụ đề | Tải lại trang rồi bật lại. |
 | Video này không nói tiếng Anh | Hiện chỉ nghe được tiếng Anh. Chọn video khác. |
 | Chưa nghe được tiếng của video này | Tải lại trang rồi bật lại. |

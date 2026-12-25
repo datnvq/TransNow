@@ -32,8 +32,10 @@ class FakeRuntime:
         self.prompts.append(messages[-1]["content"])
         data = json.loads(messages[-1]["content"].rsplit("\n\n", 1)[1])
         assert list(schema["properties"]) == schema["required"] == list(data)
-        self.asked.append([v["en"] for v in data.values()])
-        reply = self.reply({k: v["en"] for k, v in data.items()})
+        texts = {k: next(iter(v.values())) for k, v in data.items()}  # trường đầu là câu gốc
+        self.limits = getattr(self, "limits", []) + [max_tokens]
+        self.asked.append(list(texts.values()))
+        reply = self.reply(texts)
         return reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)
 
 
@@ -290,3 +292,37 @@ def test_warm_loads_the_model_without_translating(tmp_path):
     runtime = FakeRuntime()
     Translator(runtime, TranslationCache(tmp_path / "t.db"), "m").warm()
     assert (runtime.ensured, runtime.asked) == (1, [])
+
+
+@pytest.mark.parametrize("lang, name, text", [("ko", "Korean", "안녕하세요, 여러분."), ("zh", "Chinese", "大家好，欢迎。"), ("ja", "Japanese", "皆さん、こんにちは。")])
+def test_other_languages_are_named_in_the_prompt(make, lang, name, text):
+    rt = FakeRuntime(lambda s: {k: "Chào mọi người." for k in s})
+    ask = make(rt)
+    assert ask([text], lang=lang, track="." + lang)["translations"][0]["text"] == "Chào mọi người."
+    assert f"Translate {name} video subtitles" in rt.prompts[0] and f"writes them in {name}" in rt.prompts[0]
+    assert list(json.loads(rt.prompts[0].rsplit("\n\n", 1)[1])["5"]) == [lang, "max"]
+    ask([text + "!"], lang=lang, style="casual")
+    assert f"writes them in {name}" not in rt.prompts[1]
+
+
+def test_english_prompt_is_unchanged_and_the_default(make):
+    rt = FakeRuntime()
+    make(rt)()
+    assert "Translate English video subtitles" in rt.prompts[0] and "writes them in" not in rt.prompts[0]
+    make(FakeRuntime())(lang="fr", expect=400)
+
+
+@pytest.mark.parametrize("reply", ["大家好，欢迎。", "Chào 大家好欢迎来到", "Hello everyone and welcome"])
+def test_untranslated_reply_is_refused(make, reply):
+    assert make(FakeRuntime(lambda s: {k: reply for k in s}))(["大家好，欢迎。"], lang="zh")["failed"] == [5]
+
+
+def test_a_quoted_foreign_word_is_fine(make):
+    text = "Chữ 日 có nghĩa là mặt trời hoặc là ngày."
+    assert make(FakeRuntime(lambda s: {k: text for k in s}))(["「日」は太陽や一日という意味です。"], lang="ja")["translations"][0]["text"] == text
+
+
+def test_dense_scripts_get_room_for_a_longer_translation(make):
+    rt = FakeRuntime(lambda s: {k: "Được rồi." for k in s})
+    make(rt)(["数" * 60], lang="zh")
+    assert rt.limits[0] >= 150

@@ -206,7 +206,7 @@ test('một câu lỗi giọng thì bỏ câu đó, đọc câu sau', async () =
 test('không có sub Việt hay Anh, trang chưa cho nghe tiếng: báo và không gọi giọng đọc', async () => {
   const h = setup({ tracks: [{ id: '.fr', lang: 'fr', kind: 'manual' }], canHear: false }); h.session.start();
   await h.run(1000);
-  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Video này không có phụ đề Việt hoặc Anh.']);
+  assert.deepEqual([h.last().kind, h.last().text], ['error', 'Video này không có phụ đề Việt, Anh, Hàn, Trung hoặc Nhật.']);
   assert.deepEqual([h.loads, h.requests], [[], []]);
 });
 
@@ -363,7 +363,7 @@ test('sub Anh: dịch rồi đọc đúng thứ tự', async () => {
   assert.deepEqual(h.spoken, ['dich A0.', 'dich A1.', 'dich A2.', 'dich A3.']);
   assert.ok(h.requests.every((x) => x.startsWith('dich ')));
   const { sentences, before, ...rest } = h.batches[0];
-  assert.deepEqual(rest, { site: 'web', video: 'V1', track: '.en', kind: 'manual', style: 'course' });
+  assert.deepEqual(rest, { site: 'web', video: 'V1', track: '.en', kind: 'manual', lang: 'en', style: 'course' });
   assert.deepEqual([h.last().kind, h.last().text, h.last().translating], ['reading', 'Đang dịch trên máy', true]);
   assert.ok(h.last().aheadSec >= 30, `sẵn ${h.last().aheadSec}`);
 });
@@ -493,7 +493,7 @@ test('một câu quá dài không kéo cả lô bị bỏ', async () => {
   assert.ok(h.requests.includes('dich A0.') && h.requests.includes('dich A2.'));
 });
 
-const JA = { id: 'a.ja', lang: 'ja', kind: 'auto' };
+const JA = { id: 'a.fr', lang: 'fr', kind: 'auto' };
 const deaf = (extra) => setup({ tracks: [], ...extra });
 
 test('không có phụ đề: nghe, dịch rồi đọc đúng giờ', async () => {
@@ -676,5 +676,19 @@ test('mãi không biết có phụ đề nào thì báo, biết rồi thì chạ
   await h.run(2000);
   assert.deepEqual([h.last().kind, h.last().text], ['error', 'Chưa lấy được danh sách phụ đề. Hãy tải lại trang.']);
   h.site.tracks = [VI]; await h.run(1500);
+  assert.equal(h.last().kind, 'reading');
+});
+
+test('phụ đề Trung: gửi đúng ngôn ngữ để dịch', async () => {
+  const h = setup({ tracks: [{ id: '.zh-Hans', lang: 'zh-Hans', kind: 'manual' }] }); h.session.start(); await h.run(5000);
+  assert.deepEqual([h.batches[0].lang, h.batches[0].track], ['zh', '.zh-Hans']);
+  assert.ok(h.spoken.length > 0);
+  const g = deaf(); g.session.start(); await g.run(3000);
+  assert.equal(g.batches[0].lang, 'en');
+});
+test('phụ đề Hàn không lấy được thì báo rồi thử lại, không đem mô hình tiếng Anh ra nghe', async () => {
+  const h = setup({ tracks: [{ id: 'a.ko', lang: 'ko', kind: 'auto' }] }); h.failLoad = 1; h.session.start(); await h.run(1000);
+  assert.deepEqual([h.last().text, h.audioStarts], ['Chưa lấy được phụ đề. Hãy tải lại trang.', 0]);
+  await h.run(12000);
   assert.equal(h.last().kind, 'reading');
 });
