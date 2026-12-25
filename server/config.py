@@ -38,6 +38,25 @@ TRANSLATOR_FILES = [
     ),
 ]
 
+VOICE_DIR = DATA_DIR / "models" / "vieneu-v3-turbo"
+_VIENEU = "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo/resolve/b5daee790bf7f94da74232259b4d8388dd2b80a7/onnx_update/"
+_MOSS = "https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX/resolve/ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae/"
+VOICE_FILES = [
+    Download(url=source + name, path=VOICE_DIR / name, bytes=size, sha256=sha256)
+    for source, name, size, sha256 in [
+        (_VIENEU, "config.json", 2152, "17d89d414ee302a82db7b330bf57b4cdf8541569392119c81f552178cafcb79b"),
+        (_VIENEU, "tokenizer.json", 22320, "6cc6bcbe380b8c37bd9f2514e37c5dfa3e00e122c6e3125dae5c4afe48e39158"),
+        (_VIENEU, "vieneu_acoustic_cached.onnx", 7207223, "f631e3387c788c3d8b9a5ac5df94952af5bc4c4d1049ff8a751e76a246fff2d4"),
+        (_VIENEU, "vieneu_backbone_shared.data", 415319040, "c7c072193db33d0542457e2612c7272c44c4279d1cafaf0aa4c379964911db2f"),
+        (_VIENEU, "vieneu_decode_step.onnx", 306134, "bedc379cea61ea5d616312750d95ad3924e055856662d19187a889a5edc24ceb"),
+        (_VIENEU, "vieneu_prefill.onnx", 324499, "27f8b064f6b57b5448e95d095f1959588c005d614678045c2b97ecccf3b7a0f7"),
+        (_VIENEU, "vieneu_v3_heads.npz", 52219622, "fb22484baa424bbb775133a6e5f0d00d6299b2b256fbe3312a864b85b9aed01e"),
+        (_MOSS, "codec_browser_onnx_meta.json", 17036, "3e291c883bb7d11ff2fe8e964e3e495519760358859f35c951254c7741592731"),
+        (_MOSS, "moss_audio_tokenizer_decode_shared.data", 44198912, "e69d52e0f4e84ca27850557ee54face46632d3a5a16c89bd246c7c408466dcad"),
+        (_MOSS, "moss_audio_tokenizer_decode_step.onnx", 351400, "9527c86a29e1837edec1f74db57d5eeaadb3a715af3382703566460afed25855"),
+    ]
+]
+
 LISTENER_DIR = DATA_DIR / "models" / "parakeet-v2-int8"
 _PARAKEET = "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45/"
 LISTENER_FILES = [

@@ -5,13 +5,13 @@ cd /d "%~dp0"
 set PY=.venv\Scripts\python.exe
 
 if not exist "%PY%" (
-  python -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>&1
+  python -c "import sys; sys.exit(sys.version_info < (3, 12))" >nul 2>&1
   if errorlevel 1 (
-    echo Không tìm thấy Python 3.10 trở lên.
+    echo Không tìm thấy Python 3.12 trở lên.
     echo Cài bằng lệnh: winget install Python.Python.3.13
     goto stop
   )
-  echo Lần đầu: tải về, chiếm khoảng 800 MB thư viện và 600 MB giọng đọc, 6,3 GB phần nghe và dịch.
+  echo Lần đầu: tải về, chiếm khoảng 300 MB thư viện, 500 MB giọng đọc và 6,3 GB phần nghe, dịch.
   python -m venv .venv
   if errorlevel 1 goto failed
 )

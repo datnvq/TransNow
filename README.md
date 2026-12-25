@@ -8,7 +8,7 @@ Phần dịch cần card NVIDIA còn trống khoảng 3,5 GB bộ nhớ. Phần 
 
 ## Cài lần đầu
 
-1. Cài Python 3.10 trở lên, nếu chưa có: `winget install Python.Python.3.13`
+1. Cài Python 3.12 trở lên, nếu chưa có: `winget install Python.Python.3.13`
 2. Bấm đúp `cai-dat.bat`. Nó tải thư viện, giọng đọc, mô hình nghe và mô hình dịch, chiếm khoảng 8 GB, rồi tạo biểu tượng **TransNow** trên màn hình nền. Mất mạng giữa chừng thì mở lại để tải tiếp.
 3. Làm theo hai bước hiện trong cửa sổ đó để thêm tiện ích vào Edge. Địa chỉ và đường dẫn thư mục đã được chép sẵn, chỉ cần dán.
 
@@ -63,7 +63,7 @@ Video phải dịch thì lần đầu đợi thêm khoảng 10 đến 30 giây �
 | Phụ đề của video này không có lời nói | Phụ đề chỉ có chú thích như [âm nhạc]. Chọn video khác. |
 | Chưa có mô hình dịch | Bấm lại biểu tượng TransNow khi có mạng để tải. |
 | Không nạp được mô hình dịch | Đóng game hoặc phần mềm nặng đang dùng card đồ họa. Chương trình tự thử lại. |
-| Đang dùng giọng An của Windows | VieNeu bị lỗi. Tắt hẳn TransNow rồi mở lại. |
+| Đang dùng giọng An của Windows | VieNeu bị lỗi hoặc chưa tải đủ. Tắt hẳn TransNow rồi mở lại khi có mạng. |
 
 Lỗi của chương trình được ghi vào `data/transnow.log`.
 
@@ -72,6 +72,10 @@ Không thấy nút TransNow: tải lại trang.
 **Cập nhật:** sửa mã tiện ích thì tăng `version` trong `extension/manifest.json`. Mở lại chương trình, tiện ích sẽ tự tải lại khi Đạt mở bảng hoặc bật thuyết minh; sau đó tải lại trang video. Mỗi phiên bản chỉ tự tải lại một lần.
 
 ## Ghi công
+
+Giọng đọc là [VieNeu-TTS v3 Turbo](https://github.com/pnnbao97/VieNeu-TTS) của Phạm Nguyễn Ngọc Bảo, giấy phép Apache 2.0. Bộ tạo âm thanh là [MOSS-Audio-Tokenizer-Nano](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX) của OpenMOSS-Team, giấy phép Apache 2.0.
+
+TransNow không cài gói `vieneu`. Phần mã cần dùng được trích từ bản 3.9.1 vào `server/voices/vieneu/`, kèm giấy phép. Mô hình nằm trong `data/models/vieneu-v3-turbo/`, khóa đúng phiên bản và có mã kiểm tra. Muốn giữ phòng khi nguồn tải mất thì sao lưu thư mục `data/models/`. Giọng mới hoặc bản sửa lỗi của tác giả không tự về, phải chép sang bằng tay.
 
 Phần nghe dùng mô hình [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) của NVIDIA, giấy phép CC BY 4.0, [bản ONNX](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx) của istupakov.
 

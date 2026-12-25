@@ -27,10 +27,9 @@ def test_ready_view():
     }
 
 
-def test_loading_view_warns_about_the_first_download():
+def test_loading_view():
     status = {"ready": False, "loading": True, "engine": None, "message": "Đang nạp giọng đọc."}
     assert desktop.describe(status, OFF, OFF, None)["kind"] == "loading"
-    assert "tải" in desktop.describe(status, OFF, OFF, None, first_time=True)["detail"]
 
 
 def test_problems_are_explained():

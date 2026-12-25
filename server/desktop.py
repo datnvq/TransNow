@@ -16,7 +16,7 @@ from .listen.local import local_listener
 from .preload import Preloader
 from .translate.local import local_translator
 from .voices.manager import VoiceManager
-from .voices.vieneu_voice import READY_FILE, VieNeuVoice
+from .voices.vieneu_voice import VieNeuVoice
 from .voices.windows_voice import WindowsVoice
 
 OLD_VERSION = "TransNow bản cũ đang chạy trong cửa sổ đen. Hãy đóng cửa sổ đó dưới thanh tác vụ, rồi bấm lại biểu tượng TransNow."
@@ -28,11 +28,11 @@ STATES = {
 }
 
 
-def describe(voices: dict, translator: dict, listener: dict, extension: str | None, first_time: bool = False) -> dict:
+def describe(voices: dict, translator: dict, listener: dict, extension: str | None) -> dict:
     """Những gì cửa sổ hiện ra. extension: None là chưa thấy, rỗng là bản cũ không cho biết số."""
     if voices["loading"]:
         kind, title, voice = "loading", "Đang chuẩn bị giọng đọc", ("Đang nạp", "loading")
-        detail = "Lần đầu phải tải giọng đọc về máy. Xin đợi, đừng tắt TransNow." if first_time else "Khoảng 10 giây."
+        detail = "Khoảng 10 giây."
     elif not voices["ready"]:
         kind, title, voice, detail = "error", "Chưa đọc được", ("Lỗi", "error"), voices["message"]
     else:
@@ -93,12 +93,11 @@ def write_log() -> None:
 def run(held: socket.socket) -> None:
     from .window import Window
 
-    first_time = not READY_FILE.exists()
     voices, translator, listener = VoiceManager(VieNeuVoice(), WindowsVoice()), local_translator(), local_listener()
     preloader = Preloader(voices, translator, listener, DATA_DIR / "settings.json")
     app = create_app(voices, translator, listener, on_show=lambda: window.show(), on_opened=preloader.opened)
     window = Window(
-        lambda: describe(voices.status(), translator.state(), listener.state(), app.state.extension_seen, first_time),
+        lambda: describe(voices.status(), translator.state(), listener.state(), app.state.extension_seen),
         preloader,
         on_quit=lambda: os._exit(0),  # Windows tắt llama-server theo
     )

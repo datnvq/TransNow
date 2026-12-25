@@ -1,0 +1,13 @@
+VieNeu-TTS
+Copyright 2025-2026 Pham Nguyen Ngoc Bao
+
+This product includes software and models developed by
+Pham Nguyen Ngoc Bao (https://github.com/pnnbao97/VieNeu-TTS).
+
+---
+Phần bổ sung của TransNow
+- text.py, guard.py, engine.py và voices.json trong thư mục này được trích từ gói vieneu 3.9.1 và đã được sửa.
+  Bản gốc: https://github.com/pnnbao97/VieNeu-TTS
+- Mô hình giọng: https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo (Apache License 2.0).
+- Bộ tạo âm thanh: MOSS-Audio-Tokenizer-Nano của OpenMOSS-Team,
+  https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX (Apache License 2.0).

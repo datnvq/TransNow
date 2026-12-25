@@ -1,4 +1,7 @@
-vieneu==3.9.1
+sea-g2p==0.13.0
+tokenizers==0.23.3
+onnxruntime==1.32.0
+numpy==2.5.5
 fastapi==0.168.4
 uvicorn==0.58.0
 onnx-asr==0.13.0

@@ -12,7 +12,7 @@ from .config import EXTENSION_ID, HOST, PORT
 from .listen.local import local_listener
 from .translate.local import local_translator
 from .voices.manager import VoiceManager
-from .voices.vieneu_voice import READY_FILE, VieNeuVoice
+from .voices.vieneu_voice import VieNeuVoice
 from .voices.windows_voice import WindowsVoice
 
 ALREADY_RUNNING = "TransNow đang chạy rồi. Đạt có thể đóng cửa sổ này."
@@ -71,10 +71,7 @@ def main(port: int = PORT) -> int:
         reason = why_port_is_held(port)
         print(reason, flush=True)
         return 0 if reason == ALREADY_RUNNING else 1  # đang chạy rồi thì cửa sổ thừa tự đóng
-    if READY_FILE.exists():
-        print("Đang nạp giọng đọc, khoảng 10 giây.", flush=True)
-    else:
-        print("Lần đầu: đang tải giọng đọc về máy. Xin đợi, đừng đóng cửa sổ.", flush=True)
+    print("Đang nạp giọng đọc, khoảng 10 giây.", flush=True)
     voices = VoiceManager(VieNeuVoice(), WindowsVoice())
     voices.start()
     threading.Thread(target=announce, args=(voices,), daemon=True).start()
