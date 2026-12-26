@@ -402,3 +402,19 @@ def test_changing_terms_only_translates_the_sentences_that_use_them(make):
 ])
 def test_terms_are_limited(make, terms, status):
     make(FakeRuntime())(terms=terms, expect=status)
+
+
+@pytest.mark.parametrize("term, source, reply, lang", [
+    ("北京", "去北京吧。", "Đi 北京 nhé.", "zh"),
+    ("The Lord of the Rings", "The Lord of the Rings", "The Lord of the Rings", "en"),
+    ("gradient", "The gradient.", "Gradient.", "en"),
+])
+def test_keeping_a_term_as_is_never_silences_the_sentence(make, term, source, reply, lang):
+    r = make(FakeRuntime(lambda s: {k: reply for k in s}))([source], lang=lang, terms=[{"from": term, "to": ""}])
+    assert (r["failed"], r["translations"][0]["text"]) == ([], reply)
+
+
+def test_a_term_does_not_excuse_an_untranslated_sentence(make):
+    source = "The gradient tells us which way to move"
+    r = make(FakeRuntime(lambda s: {k: source for k in s}))([source], terms=[{"from": "gradient", "to": ""}])
+    assert r["failed"] == [5]

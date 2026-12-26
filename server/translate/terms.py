@@ -3,6 +3,8 @@ import re
 
 from .prompts import DENSE
 
+LETTER = r"[^\W" + DENSE.pattern[1:]  # chữ Hàn, Trung, Nhật hay dính liền với từ tiếng Anh: "GPU를"
+
 
 def used(text: str, terms: list[dict]) -> dict[str, str]:
     """Những từ có trong câu. Từ dài được xét trước, để "machine learning" không bị tính thêm là "learning"."""
@@ -26,8 +28,15 @@ def _plain(text: str) -> str:
 def _pattern(source: str) -> re.Pattern:
     if not re.search(r"\w", source):
         return re.compile(r"(?!)")  # chỉ có dấu thì không phải từ
-    # Phụ đề tự động bỏ dấu chấm: "dr strange".
-    body = r"\s+".join(re.escape(word).replace(r"\.", r"\.?") for word in source.split())
+    body = r"\s+".join(_word(word) for word in source.split())
     if DENSE.search(source):
         return re.compile(body, re.IGNORECASE)  # các tiếng này viết liền, không có ranh giới từ
-    return re.compile(rf"(?<!\w){body}(?:s|es)?(?!\w)", re.IGNORECASE)
+    return re.compile(rf"(?<!{LETTER}){body}(?:s|es)?(?!{LETTER})", re.IGNORECASE)
+
+
+def _word(word: str) -> str:
+    """Phụ đề tự động bỏ dấu chấm: "dr strange". Riêng "U.S." mà bỏ chấm thì phải viết hoa, kẻo nhầm với "us"."""
+    if not re.search(r"(?<!\w\w)\.", word):
+        return re.escape(word).replace(r"\.", r"\.?")
+    plain = word.replace(".", "")
+    return rf"(?:{re.escape(word)}|(?-i:{re.escape(plain.upper())}))" if plain else re.escape(word)

@@ -59,6 +59,7 @@
     let clipTurn = 0; // tăng khi mọi âm thanh đã xin không còn dùng được
     let stale = false; // phần nền của tiện ích là bản cũ, chưa biết dịch
     let batching = false; let translateAt = 0; let style = null; let terms = [];
+    let redo = null; // câu đang đọc lúc đổi cách dịch: đọc xong mới dịch lại
     let styleTurn = 0; // tăng khi đổi kiểu dịch hoặc danh sách từ: lô cũ bị bỏ
     let hearing = null; // khi phải tự nghe vì video không có phụ đề
     let listening = false; let listenAt = 0;
@@ -127,6 +128,7 @@
       requesting = false;
       source = null;
       failed = new Set();
+      redo = null;
       batching = false;
       translateAt = 0;
       last = null;
@@ -262,6 +264,13 @@
     // Chương trình mới là nơi quyết định câu nào có từ nào; ở đây chỉ cần không bỏ sót.
     const letters = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
+    const forget = (s) => {
+      s.text = null;
+      if (failed.delete(s.id)) done.delete(s.id);
+      if (clips.has(s.id)) output.discard(clips.get(s.id).clip);
+      clips.delete(s.id);
+    };
+
     // Sửa danh sách từ: chỉ câu có từ vừa sửa phải dịch lại, câu khác giữ nguyên giọng đã chuẩn bị.
     const noticeTerms = () => {
       const now = settings.terms ?? [];
@@ -277,15 +286,14 @@
       requesting = false;
       clipTurn++;
       for (const s of sentences) {
-        if (s === playing || !changed.some((from) => letters(s.source).includes(from))) continue;
-        s.text = null;
-        if (failed.delete(s.id)) done.delete(s.id);
-        if (clips.has(s.id)) output.discard(clips.get(s.id).clip);
-        clips.delete(s.id);
+        if (!changed.some((from) => letters(s.source).includes(from))) continue;
+        if (s === playing) redo = s;
+        else forget(s);
       }
     };
 
     const noticeStyle = () => {
+      if (redo && redo !== playing) { forget(redo); redo = null; }
       if (style === styleNow()) return noticeTerms();
       style = styleNow();
       terms = settings.terms ?? [];
@@ -296,6 +304,7 @@
       requesting = false;
       clipTurn++;
       for (const s of sentences) if (s !== playing) s.text = null;
+      redo = playing;
     };
 
     const nextBatch = (nowMs, rate) => TN.nextBatch({ nowMs, rate, sentences, failed, complete: hearing?.complete() ?? true });

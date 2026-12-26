@@ -83,7 +83,7 @@ def build(
     return [{"role": "user", "content": "\n\n".join(parts)}], schema, max_tokens
 
 
-def read(reply: str, sentences: list[dict]) -> dict[int, str]:
+def read(reply: str, sentences: list[dict], terms: dict[int, dict[str, str]] | None = None) -> dict[int, str]:
     """Chỉ giữ những câu dùng được."""
     try:
         data = json.loads(reply)
@@ -94,7 +94,7 @@ def read(reply: str, sentences: list[dict]) -> dict[int, str]:
     out = {}
     for s in sentences:
         text = data.get(str(s["id"]))
-        if isinstance(text, str) and _usable(text := _clean(text), s["text"]):
+        if isinstance(text, str) and _usable(text := _clean(text), s["text"], (terms or {}).get(s["id"], {})):
             out[s["id"]] = text
     return out
 
@@ -107,9 +107,19 @@ def _clean(text: str) -> str:
     return text
 
 
-def _usable(text: str, source: str) -> bool:
+def _without(text: str, words) -> str:
+    for word in sorted(words, key=len, reverse=True):
+        text = re.sub(re.escape(word), " ", text, flags=re.IGNORECASE)
+    return text
+
+
+def _usable(text: str, source: str, terms: dict[str, str]) -> bool:
     if not text or len(text) > min(MAX_TEXT, 4 * len(source) + 40):
         return False
+    # Từ người dùng quy định thì viết gì cũng đúng, chỉ xét phần còn lại của câu.
+    text, source = _without(text, terms.values()), _without(source, terms)
+    if terms and not re.search(r"\w", text):
+        return len(source.split()) < 4
     if LOOP.search(text):
         return False
     if len(DENSE.findall(text)) > MAX_FOREIGN * len(re.findall(r"\w", text)):

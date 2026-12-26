@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from server.translate.terms import missing, used
@@ -36,3 +38,26 @@ def test_missing():
     assert not missing("Hàm  Mất mát tăng", {"loss": "hàm mất mát"})
     assert missing("Loss tăng", {"loss": "hàm mất mát"})
     assert not missing("Gì cũng được", {})
+
+
+@pytest.mark.parametrize("source, text, found", [
+    ("U.S.", "Let us go home", False),
+    ("U.S.", "In the U.S. today", True),
+    ("U.S.", "In the US today", True),
+    ("I.T.", "Do you like it?", False),
+    (".NET", "My net income rose", False),
+    (".NET", "We use .NET here", True),
+    ("Node.js", "we use nodejs here", True),
+    ("Python", "我用Python写代码", True),
+    ("GPU", "GPU를 사용합니다", True),
+    ("React", "Reactを使う", True),
+    ("act", "Reactを使う", False),
+])
+def test_dots_and_neighbouring_scripts(source, text, found):
+    assert bool(used(text, [t(source, "x")])) == found
+
+
+def test_a_run_of_dots_is_not_slow():
+    start = time.perf_counter()
+    used("." * 600, [t("." * 59 + "a")])
+    assert time.perf_counter() - start < 0.5

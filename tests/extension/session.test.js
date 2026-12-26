@@ -477,6 +477,20 @@ test('sửa một từ: chỉ câu có từ đó phải chuẩn bị lại', asy
   assert.deepEqual(h.spoken.slice(0, 5), ['dich A0.', 'dich A1.', 'dich A2.', 'dich A3.', 'dich A4.']);
 });
 
+test('sửa từ có trong câu đang đọc rồi tua lại: câu đó cũng được dịch lại', async () => {
+  for (const change of [{ terms: [{ from: 'A1', to: 'x' }] }, { styles: { web: 'casual' } }]) {
+    const h = english(9); h.session.start();
+    await h.run(3500);
+    assert.equal(h.last().sentence.text, 'dich A1.');
+    h.video.paused = true; await h.run(300);
+    const asked = h.batches.length;
+    Object.assign(h.settings, change); await h.run(300);
+    assert.equal(h.last().sentence.text, 'dich A1.');
+    h.seek(0.5); h.video.paused = false; await h.run(5000);
+    assert.ok(h.batches.slice(asked).some((b) => b.sentences.some((s) => s.text === 'A1.')), JSON.stringify(change));
+  }
+});
+
 test('sub tự động dựng câu từ mốc từng từ', async () => {
   const h = setup({ tracks: [{ id: 'a.en', lang: 'en', kind: 'auto' }] });
   h.words = [[1000, 'so'], [1300, 'today'], [3000, 'we'], [3300, 'cook']].map(([startMs, text]) => ({ startMs, text })); h.session.start();

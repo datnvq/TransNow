@@ -80,7 +80,7 @@ class Translator:
     def _ask(self, kind: str, style: str, before: list[str], sentences: list[dict], lang: str, seconds: float, terms: dict) -> dict[int, str]:
         messages, schema, max_tokens = prompts.build(kind, style, before, sentences, lang, terms)
         try:
-            return prompts.read(self._runtime.chat(messages, schema, max_tokens, seconds=seconds, **self._options), sentences)
+            return prompts.read(self._runtime.chat(messages, schema, max_tokens, seconds=seconds, **self._options), sentences, terms)
         except TranslatorUnavailable:
             self._require_ready()  # mô hình còn sống thì chỉ là một lần trả lời hỏng
             return {}
