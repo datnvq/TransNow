@@ -12,6 +12,14 @@
     "https://www.youtube.com/*",
     "http://127.0.0.1:8765/*"
   ],
+  "commands": {
+    "toggle": {
+      "suggested_key": {
+        "default": "Alt+V"
+      },
+      "description": "Bật hoặc tắt thuyết minh"
+    }
+  },
   "background": {
     "service_worker": "background.js"
   },

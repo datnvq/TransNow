@@ -1,10 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-let listener;
+let listener; let onCommand; const toTabs = [];
 let reloads = 0; const stored = {};
 globalThis.chrome = {
   runtime: { onMessage: { addListener: (fn) => { listener = fn; } }, getManifest: () => ({ version: '1.0.0' }), reload: () => { reloads++; } },
+  commands: { onCommand: { addListener: (fn) => { onCommand = fn; } } },
+  tabs: { sendMessage: async (id, message) => { toTabs.push([id, message]); if (id === 9) throw new Error('Could not establish connection'); } },
   storage: { local: { get: async (key) => ({ [key]: stored[key] }), set: async (values) => { Object.assign(stored, values); } } },
 };
 require('../../extension/background.js');
@@ -86,4 +88,12 @@ test('báo cho chương trình khi mở video hoặc bảng', async () => {
   assert.deepEqual(sent, ['http://127.0.0.1:8765/opened', { event: 'video', need: 'listen' }]);
   globalThis.fetch = async () => { throw new TypeError(''); };
   assert.deepEqual(await ask({ type: 'opened', event: 'video', need: 'listen' }), { ok: false, error: 'offline' });
+});
+
+test('phím tắt báo cho thẻ đang xem; trang không có TransNow thì thôi', async () => {
+  await onCommand('toggle', { id: 4 });
+  await onCommand('toggle', { id: 9 });
+  await onCommand('toggle', undefined);
+  await onCommand('la', { id: 4 });
+  assert.deepEqual(toTabs, [[4, { type: 'toggle' }], [9, { type: 'toggle' }]]);
 });

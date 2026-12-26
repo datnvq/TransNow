@@ -51,6 +51,16 @@
     panel.host.hidden = adapter.state().videoId === null;
     panel.host.style.display = panel.host.hidden ? 'none' : '';
   };
+  // Từ thêm ở thẻ khác: dùng luôn, và không ghi đè mất khi thêm từ ở thẻ này.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const terms = TN.cleanTerms(changes.settings?.newValue?.terms);
+    if (area !== 'local' || !changes.settings || JSON.stringify(terms) === JSON.stringify(settings.terms)) return;
+    settings.terms = terms;
+    panel?.showTerms();
+  });
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === 'toggle' && panel && !panel.host.hidden) panel.toggle();
+  });
   adapter.onChange(place);
   setInterval(place, 1000);
 })();

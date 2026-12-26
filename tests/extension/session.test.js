@@ -364,7 +364,7 @@ test('sub Anh: dịch rồi đọc đúng thứ tự', async () => {
   assert.deepEqual(h.spoken, ['dich A0.', 'dich A1.', 'dich A2.', 'dich A3.']);
   assert.ok(h.requests.every((x) => x.startsWith('dich ')));
   const { sentences, before, ...rest } = h.batches[0];
-  assert.deepEqual(rest, { site: 'web', video: 'V1', track: '.en', kind: 'manual', lang: 'en', style: 'course' });
+  assert.deepEqual(rest, { site: 'web', video: 'V1', track: '.en', kind: 'manual', lang: 'en', style: 'course', terms: [] });
   assert.deepEqual([h.last().kind, h.last().text, h.last().translating], ['reading', 'Đang dịch trên máy', true]);
   assert.ok(h.last().aheadSec >= 30, `sẵn ${h.last().aheadSec}`);
 });
@@ -447,6 +447,21 @@ test('đổi kiểu dịch: câu đang đọc đọc nốt, phía trước dịc
   h.settings.styles = { web: 'casual' }; await h.run(3000);
   assert.equal(h.stops, stops);
   assert.deepEqual(h.spoken, ['dich A0.', 'vui A1.']);
+});
+
+test('đổi danh sách từ: câu đang đọc đọc nốt, phía trước dịch lại, không đổi thì thôi', async () => {
+  const h = english(); h.session.start();
+  await h.run(1500);
+  const { stops } = h; const before = h.batches.length;
+  assert.deepEqual(h.batches[0].terms, []);
+  h.settings.terms = [{ from: 'A1', to: 'x' }]; await h.run(300);
+  assert.equal(h.stops, stops);
+  assert.deepEqual(h.batches[before].terms, h.settings.terms);
+  assert.equal(h.batches[before].sentences[0].text, 'A1.');
+  await h.run(3000);
+  const after = h.batches.length;
+  h.settings.terms = structuredClone(h.settings.terms); await h.run(300);
+  assert.equal(h.batches.length, after);
 });
 
 test('sub tự động dựng câu từ mốc từng từ', async () => {

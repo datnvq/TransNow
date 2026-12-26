@@ -29,3 +29,6 @@ test('tiện ích chỉ xin đúng quyền cần dùng', () => {
   assert.deepEqual(manifest.permissions, ['storage']);
   assert.deepEqual(manifest.host_permissions, ['https://www.youtube.com/*', 'http://127.0.0.1:8765/*']);
 });
+test('phím tắt gợi ý là Alt+V', () => {
+  assert.deepEqual(manifest.commands, { toggle: { suggested_key: { default: 'Alt+V' }, description: 'Bật hoặc tắt thuyết minh' } });
+});

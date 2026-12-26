@@ -58,8 +58,8 @@
     let failed = new Set(); // câu không dịch được
     let clipTurn = 0; // tăng khi mọi âm thanh đã xin không còn dùng được
     let stale = false; // phần nền của tiện ích là bản cũ, chưa biết dịch
-    let batching = false; let translateAt = 0; let style = null;
-    let styleTurn = 0; // tăng khi đổi kiểu dịch: lô của kiểu cũ bị bỏ
+    let batching = false; let translateAt = 0; let style = null; let terms = '';
+    let styleTurn = 0; // tăng khi đổi kiểu dịch hoặc danh sách từ: lô cũ bị bỏ
     let hearing = null; // khi phải tự nghe vì video không có phụ đề
     let listening = false; let listenAt = 0;
     let listenTurn = 0; // tăng khi đoạn đang nghe không còn thuộc về video đang xem
@@ -260,8 +260,10 @@
     const styleNow = () => settings.styles?.[adapter.site] ?? adapter.defaultStyle;
 
     const noticeStyle = () => {
-      if (style === styleNow()) return;
+      const termsNow = JSON.stringify(settings.terms ?? []);
+      if (style === styleNow() && terms === termsNow) return;
       style = styleNow();
+      terms = termsNow;
       styleTurn++;
       batching = false;
       failed = new Set();
@@ -282,7 +284,7 @@
       const current = () => turn === videoTurn && turnOfStyle === styleTurn;
       const giveUp = (ids) => ids.forEach((id) => { failed.add(id); done.add(id); });
       batching = true;
-      api.translate({ site: adapter.site, video: videoId, ...source, style, ...batch }).then((reply) => {
+      api.translate({ site: adapter.site, video: videoId, ...source, style, terms: settings.terms ?? [], ...batch }).then((reply) => {
         if (!current()) return;
         stale = false;
         for (const { id, text } of reply.translations) byId(id).text = text;

@@ -71,3 +71,8 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   });
   return true;
 });
+
+// Trang không có TransNow, hoặc mở từ trước khi cập nhật, thì không ai nghe tin này.
+chrome.commands.onCommand.addListener(async (command, tab) => {
+  if (command === 'toggle' && tab) await chrome.tabs.sendMessage(tab.id, { type: 'toggle' }).catch(() => {});
+});

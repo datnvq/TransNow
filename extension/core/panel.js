@@ -1,6 +1,7 @@
 (() => {
   const TN = (globalThis.TN ??= {});
   const HIDE_MS = 3000;
+  const FLASH_MS = 2000;
   const CSS = `
     :host { all: initial; position: absolute; inset: 0; z-index: 2000; pointer-events: none; font: 14px/1.4 system-ui, sans-serif; color: #fff; }
     button, select, input { font: inherit; }
@@ -21,6 +22,14 @@
     select { padding: 6px; border-radius: 6px; border: 1px solid #555; background: #222; color: #fff; }
     input[type=range] { accent-color: #3ecf6a; } input[type=checkbox] { accent-color: #3ecf6a; width: 18px; height: 18px; }
     .hint { grid-column: 1 / -1; color: #bbb; font-size: 12px; }
+    .terms { margin-top: 12px; } summary { cursor: pointer; } .terms ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 150px; overflow: auto; }
+    .terms li { display: flex; gap: 8px; align-items: center; padding: 2px 0; font-size: 13px; } .terms li span { flex: 1; overflow-wrap: anywhere; }
+    .terms li button { border: 0; background: none; color: #bbb; cursor: pointer; padding: 2px 6px; } .terms li button:hover { color: #fff; }
+    .terms form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: 8px; }
+    .terms input { min-width: 0; box-sizing: border-box; padding: 6px; border-radius: 6px; border: 1px solid #555; background: #222; color: #fff; font-size: 13px; }
+    .terms form button { border: 0; border-radius: 6px; padding: 6px 10px; background: #444; color: #fff; cursor: pointer; }
+    .term-note { margin: 6px 0 0; color: #f5c542; font-size: 13px; } .term-note:empty { display: none; }
+    .flash { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); padding: 7px 14px; border-radius: 18px; background: rgba(15,15,15,.88); } .flash[hidden] { display: none; }
     .caption { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); width: max-content; max-width: 80%; padding: 6px 12px; border-radius: 6px;
       background: rgba(0,0,0,.78); font-size: 20px; text-align: center; }`;
   const HTML = `
@@ -34,7 +43,14 @@
       <label>Âm lượng giọng<output></output><input type="range" name="voiceVolume" min="0" max="1" step="0.05"></label>
       <label>Tiếng gốc khi đọc<output></output><input type="range" name="originalLevel" min="0" max="1" step="0.05"></label>
       <label>Hiện phụ đề Việt<input type="checkbox" name="showSubtitle"></label>
+      <details class="terms"><summary></summary>
+        <ul></ul>
+        <form><input class="from" maxlength="60" placeholder="Từ gốc" aria-label="Từ gốc" autocomplete="off"><input class="to" maxlength="60" placeholder="Dịch là" aria-label="Dịch là" autocomplete="off"><button>Thêm</button></form>
+        <p class="term-note" role="status"></p>
+        <span class="hint">Để trống ô Dịch là thì giữ nguyên từ gốc.</span>
+      </details>
     </section>
+    <div class="flash" role="status" hidden></div>
     <div class="caption" hidden></div>`;
 
   TN.styleHint = (kind, translating) => (kind === 'reading' && !translating
@@ -58,7 +74,7 @@
     root.innerHTML = `<style>${CSS}</style><div class="wrap">${HTML}</div>`;
     const $ = (q) => root.querySelector(q);
     const wrap = $('.wrap'); const panel = $('.panel'); const open = $('.open'); const toggle = $('.toggle');
-    let on = false; let hideTimer = null; let voiceKey = '';
+    let on = false; let hideTimer = null; let flashTimer = null; let voiceKey = '';
 
     // Phím tắt và cú nhấp trong bảng không được lọt ra trình phát.
     for (const type of ['keydown', 'keyup', 'keypress', 'click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel', 'contextmenu']) {
@@ -87,7 +103,7 @@
 
     $('.hint').textContent = TN.styleHint('off', false);
     showVoices(voices);
-    for (const input of root.querySelectorAll('input')) {
+    for (const input of root.querySelectorAll('input[name]')) {
       if (input.type === 'checkbox') input.checked = settings[input.name];
       else input.value = settings[input.name];
       showValue(input);
@@ -109,13 +125,54 @@
       toggle.setAttribute('aria-pressed', String(on));
       toggle.textContent = on ? 'Tắt thuyết minh' : 'Bật thuyết minh';
     };
-    toggle.addEventListener('click', () => { on = !on; showToggle(); onToggle(on); });
+    const flip = () => { on = !on; showToggle(); onToggle(on); };
+    toggle.addEventListener('click', flip);
+
+    const changeTerms = (terms) => { onChange({ terms }); showTerms(); };
+    const showTerms = () => {
+      const { terms } = settings;
+      $('.terms summary').textContent = `Thuật ngữ (${terms.length})`;
+      $('.terms ul').replaceChildren(...terms.map((term) => {
+        const item = document.createElement('li');
+        const text = document.createElement('span');
+        const remove = document.createElement('button');
+        text.textContent = `${term.from} → ${term.to || 'giữ nguyên'}`;
+        remove.textContent = '✕';
+        remove.type = 'button';
+        remove.setAttribute('aria-label', `Xóa ${term.from}`);
+        remove.addEventListener('click', () => { $('.term-note').textContent = ''; changeTerms(settings.terms.filter((t) => t.from !== term.from)); });
+        item.append(text, remove);
+        return item;
+      }));
+    };
+    $('.terms form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const [from, to] = [$('.from'), $('.to')];
+      if (!from.value.trim()) return from.focus();
+      const terms = TN.addTerm(settings.terms, from.value, to.value);
+      $('.term-note').textContent = terms ? '' : 'Đã đủ 200 từ. Hãy xóa bớt.';
+      if (!terms) return;
+      changeTerms(terms);
+      from.value = to.value = '';
+      from.focus();
+      $('.terms ul').lastElementChild.scrollIntoView({ block: 'nearest' });
+    });
+    showTerms();
 
     wake();
 
     return {
       host,
       setVoices: showVoices,
+      showTerms,
+      toggle() {
+        flip();
+        wake();
+        $('.flash').textContent = on ? 'Đã bật thuyết minh' : 'Đã tắt thuyết minh';
+        $('.flash').hidden = false;
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => { $('.flash').hidden = true; }, FLASH_MS);
+      },
       attach(mount) {
         follow(mount);
         if (host.parentElement !== mount) mount.append(host);
@@ -132,6 +189,7 @@
       },
       destroy() {
         clearTimeout(hideTimer);
+        clearTimeout(flashTimer);
         follow(null);
         host.remove();
       },
