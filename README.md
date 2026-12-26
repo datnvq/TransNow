@@ -33,6 +33,8 @@ Dịch và đọc hoàn toàn trên máy bạn. Miễn phí, không cần tài k
 - **Khớp với video.** Giọng đọc theo kịp khi bạn tua, tạm dừng hay đổi tốc độ, và tiếng gốc tự nhỏ lại khi đang đọc.
 - **25 giọng tiếng Việt**, chỉnh được tốc độ và âm lượng.
 - **Hai kiểu dịch.** *Khóa học* sát nghĩa, giữ thuật ngữ tiếng Anh. *Giải trí* dùng văn nói, ngắn gọn. Mỗi trang web nhớ một kiểu riêng.
+- **Bảng thuật ngữ riêng.** Bạn tự quy định từ nào dịch ra sao, từ nào giữ nguyên.
+- **Phím tắt Alt+V** để bật hoặc tắt thuyết minh.
 - **Xem lại không phải chờ**, vì bản dịch đã được lưu trên máy.
 - **Riêng tư.** Phụ đề và âm thanh không rời khỏi máy bạn.
 
@@ -90,6 +92,16 @@ Chrome cài tương tự tại `chrome://extensions`, nhưng chưa được th�
 3. Bấm nút **TransNow** ở góc trên bên phải, rồi **Bật thuyết minh**.
 
 Bấm **X** thì TransNow vẫn chạy ngầm cạnh đồng hồ. Muốn tắt thì bấm **Tắt hẳn**.
+
+### Tự quy định cách dịch một từ
+
+Mở mục **Thuật ngữ** trong bảng TransNow, nhập từ gốc và cách dịch rồi bấm **Thêm**. Để trống ô *Dịch là* thì TransNow giữ nguyên từ gốc. Danh sách dùng chung cho mọi trang, tối đa 200 từ, và có tác dụng với những câu chưa đọc tới.
+
+Bảng này chỉ dùng khi video phải dịch. Phụ đề Việt có sẵn được đọc nguyên văn. Thỉnh thoảng mô hình vẫn có thể bỏ sót một từ.
+
+### Đổi phím tắt
+
+Vào `edge://extensions/shortcuts` để đổi phím Alt+V. Nếu bấm mà không có gì xảy ra, có thể một tiện ích khác đang giữ phím này.
 
 ### Chọn cách dùng bộ nhớ
 

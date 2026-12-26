@@ -2,6 +2,11 @@
 
 Số phiên bản là `version` trong `extension/manifest.json`. Bản mới nhất ở trên cùng.
 
+## 0.10.0
+
+- Bảng **Thuật ngữ**: tự quy định cách dịch từng từ, ngay trên video.
+- Phím tắt **Alt+V** để bật hoặc tắt thuyết minh.
+
 ## 0.9.0
 
 - Cài và cập nhật bằng một dòng lệnh PowerShell, tự cài Python khi máy chưa có.

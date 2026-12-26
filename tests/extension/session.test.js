@@ -464,6 +464,19 @@ test('đổi danh sách từ: câu đang đọc đọc nốt, phía trước d�
   assert.equal(h.batches.length, after);
 });
 
+test('sửa một từ: chỉ câu có từ đó phải chuẩn bị lại', async () => {
+  const h = english(9); h.session.start();
+  await h.run(1500);
+  const asked = h.batches.length; const { discarded } = h;
+  h.settings.terms = [{ from: 'a 3', to: 'x' }, { from: '...', to: 'y' }]; await h.run(500);
+  assert.deepEqual(h.batches.slice(asked).flatMap((b) => b.sentences.map((s) => s.text)), ['A3.']);
+  assert.ok(h.discarded - discarded <= 2, `bỏ ${h.discarded - discarded}`);
+  h.settings.terms = []; await h.run(500); // xóa từ cũng phải dịch lại câu đó
+  assert.deepEqual(h.batches.slice(asked + 1).flatMap((b) => b.sentences.map((s) => s.text)), ['A3.']);
+  await h.run(10000);
+  assert.deepEqual(h.spoken.slice(0, 5), ['dich A0.', 'dich A1.', 'dich A2.', 'dich A3.', 'dich A4.']);
+});
+
 test('sub tự động dựng câu từ mốc từng từ', async () => {
   const h = setup({ tracks: [{ id: 'a.en', lang: 'en', kind: 'auto' }] });
   h.words = [[1000, 'so'], [1300, 'today'], [3000, 'we'], [3300, 'cook']].map(([startMs, text]) => ({ startMs, text })); h.session.start();

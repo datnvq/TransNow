@@ -58,7 +58,7 @@
     let failed = new Set(); // câu không dịch được
     let clipTurn = 0; // tăng khi mọi âm thanh đã xin không còn dùng được
     let stale = false; // phần nền của tiện ích là bản cũ, chưa biết dịch
-    let batching = false; let translateAt = 0; let style = null; let terms = '';
+    let batching = false; let translateAt = 0; let style = null; let terms = [];
     let styleTurn = 0; // tăng khi đổi kiểu dịch hoặc danh sách từ: lô cũ bị bỏ
     let hearing = null; // khi phải tự nghe vì video không có phụ đề
     let listening = false; let listenAt = 0;
@@ -259,11 +259,36 @@
 
     const styleNow = () => settings.styles?.[adapter.site] ?? adapter.defaultStyle;
 
+    // Chương trình mới là nơi quyết định câu nào có từ nào; ở đây chỉ cần không bỏ sót.
+    const letters = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+    // Sửa danh sách từ: chỉ câu có từ vừa sửa phải dịch lại, câu khác giữ nguyên giọng đã chuẩn bị.
+    const noticeTerms = () => {
+      const now = settings.terms ?? [];
+      if (now === terms) return;
+      const key = (t) => JSON.stringify([t.from, t.to]);
+      const [before, after] = [new Set(terms.map(key)), new Set(now.map(key))];
+      const changed = [...terms.filter((t) => !after.has(key(t))), ...now.filter((t) => !before.has(key(t)))]
+        .map((t) => letters(t.from)).filter(Boolean);
+      terms = now;
+      if (!changed.length) return;
+      styleTurn++;
+      batching = false;
+      requesting = false;
+      clipTurn++;
+      for (const s of sentences) {
+        if (s === playing || !changed.some((from) => letters(s.source).includes(from))) continue;
+        s.text = null;
+        if (failed.delete(s.id)) done.delete(s.id);
+        if (clips.has(s.id)) output.discard(clips.get(s.id).clip);
+        clips.delete(s.id);
+      }
+    };
+
     const noticeStyle = () => {
-      const termsNow = JSON.stringify(settings.terms ?? []);
-      if (style === styleNow() && terms === termsNow) return;
+      if (style === styleNow()) return noticeTerms();
       style = styleNow();
-      terms = termsNow;
+      terms = settings.terms ?? [];
       styleTurn++;
       batching = false;
       failed = new Set();
