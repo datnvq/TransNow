@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from server.app import create_app
+from server.translate import prompts
 from server.translate.cache import TranslationCache
 from server.translate.runtime import TranslatorUnavailable
 from server.translate.service import Translator
@@ -326,3 +327,78 @@ def test_dense_scripts_get_room_for_a_longer_translation(make):
     rt = FakeRuntime(lambda s: {k: "Được rồi." for k in s})
     make(rt)(["数" * 60], lang="zh")
     assert rt.limits[0] >= 150
+
+
+LAYER = [{"from": "layer", "to": "tầng"}]
+
+
+def test_terms_go_next_to_the_sentence_that_has_them(make):
+    rt = FakeRuntime(lambda s: {k: "Các tầng" for k in s})
+    make(rt)(["The layers.", "Hello."], terms=LAYER)
+    data = json.loads(rt.prompts[0].rsplit("\n\n", 1)[1])
+    assert data["5"]["terms"] == {"layer": "tầng"} and "terms" not in data["6"]
+    assert (
+        'When an item has "terms", its translation must contain the right side of each term exactly as written; '
+        "this overrides the style rules."
+    ) in rt.prompts[0]
+
+
+def test_prompt_is_the_same_when_no_term_is_used():
+    batch = [{"id": 1, "text": "Hello.", "ms": 3000}]
+    plain = prompts.build("manual", "course", [], batch)
+    assert prompts.build("manual", "course", [], batch, terms={}) == plain
+    longer = prompts.build("manual", "course", [], batch, terms={1: {"hello": "chào bạn"}})
+    assert longer[2] == plain[2] + len("chào bạn")
+
+
+def test_a_sentence_without_its_term_is_asked_again(make):
+    replies = iter([{"5": "Các lớp", "6": "Xin chào"}, {"5": "Các tầng"}])
+    rt = FakeRuntime(lambda s: next(replies))
+    r = make(rt)(["The layers.", "Hello."], terms=LAYER)
+    assert [t["text"] for t in r["translations"]] == ["Các tầng", "Xin chào"]
+    assert rt.asked == [["The layers.", "Hello."], ["The layers."]]
+
+
+@pytest.mark.parametrize("second", ["Vẫn là lớp", ""])
+def test_the_first_translation_is_kept_when_the_term_never_comes(make, second):
+    replies = iter(["Các lớp", second])
+    rt = FakeRuntime(lambda s: {k: next(replies) for k in s})
+    ask = make(rt)
+    for _ in range(2):  # lần sau lấy bản đã lưu
+        r = ask(["The layers."], terms=LAYER)
+        assert (r["translations"][0]["text"], r["failed"]) == ("Các lớp", [])
+    assert len(rt.asked) == 2
+
+
+def test_the_first_translation_is_kept_when_time_runs_out(make, monkeypatch):
+    clock = [0.0]
+    monkeypatch.setattr("server.translate.service.time.monotonic", lambda: clock[0])
+
+    def slow(s):
+        clock[0] += 30
+        return {k: "Các lớp" for k in s}
+
+    assert make(FakeRuntime(slow))(["The layers."], terms=LAYER)["translations"][0]["text"] == "Các lớp"
+
+
+def test_changing_terms_only_translates_the_sentences_that_use_them(make):
+    rt = FakeRuntime(lambda s: {k: "Được các tầng" for k in s})
+    ask = make(rt)
+    texts = ["The layers.", "Hello."]
+    ask(texts)
+    ask(texts, terms=LAYER)
+    ask(texts, terms=[{"from": "layer", "to": "các tầng"}])
+    ask(texts, terms=[*LAYER, {"from": "other", "to": "khác"}])
+    ask(texts)
+    assert rt.asked == [texts, ["The layers."], ["The layers."]]
+
+
+@pytest.mark.parametrize("terms, status", [
+    ([{"from": f"a{i}", "to": ""} for i in range(200)], 200),
+    ([{"from": f"a{i}", "to": ""} for i in range(201)], 400),
+    ([{"from": "", "to": "x"}], 400),
+    ([{"from": "a" * 61, "to": ""}], 400),
+    ([{"from": "a", "to": "b" * 61}], 400),
+])
+def test_terms_are_limited(make, terms, status):
+    make(FakeRuntime())(terms=terms, expect=status)

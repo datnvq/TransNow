@@ -40,6 +40,11 @@ class Sentence(BaseModel):
     ms: Annotated[int, Field(gt=0)]
 
 
+class Term(BaseModel):
+    source: Annotated[str, Field(alias="from", min_length=1, max_length=60)]
+    to: Annotated[str, Field(max_length=60)] = ""
+
+
 class TranslateRequest(BaseModel):
     site: Name
     video: Name
@@ -49,6 +54,7 @@ class TranslateRequest(BaseModel):
     lang: Literal["en", "ko", "zh", "ja"] = "en"
     before: Annotated[list[Text], Field(max_length=5)] = []
     sentences: Annotated[list[Sentence], Field(min_length=1, max_length=20)]
+    terms: Annotated[list[Term], Field(max_length=200)] = []
 
     @field_validator("sentences")
     @classmethod
@@ -103,7 +109,7 @@ def create_app(voices, translator=None, listener=None, on_show=None, on_opened=N
         if translator is None:
             raise HTTPException(503, MISSING)
         try:
-            return translator.translate(**request.model_dump())
+            return translator.translate(**request.model_dump(by_alias=True))
         except TranslatorUnavailable as error:
             raise HTTPException(503, str(error)) from error
 

@@ -35,6 +35,10 @@ FOREIGN = (  # thêm cho tiếng khác tiếng Anh; lời nhắc tiếng Anh gi�
     "Never leave {name} characters in the translation."
 )
 FOREIGN_TERMS = " Write technical terms in English even when the subtitle writes them in {name}."
+TERMS = (
+    ' When an item has "terms", its translation must contain the right side of each term exactly as written; '
+    "this overrides the style rules."
+)
 DENSE = re.compile("[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")  # một chữ chứa nhiều nghĩa hơn chữ cái Latin
 MAX_FOREIGN = 0.2  # được nhắc tới một chữ nước ngoài, nhưng không được chép lại cả câu
 VIETNAMESE = re.compile("[àáâãèéêìíòóôõùúýăđĩũơưạ-ỹ]", re.IGNORECASE)
@@ -42,7 +46,11 @@ LEAKED_JSON = re.compile(r'^"?vi"?\s*:\s*"?(.*?)"?\s*}?$', re.DOTALL)
 LOOP = re.compile(r"(\b\w.{0,39}?)(?:\W*\1){4,}", re.IGNORECASE)
 
 
-def build(kind: str, style: str, before: list[str], sentences: list[dict], lang: str = "en") -> tuple[list[dict], dict, int]:
+def build(
+    kind: str, style: str, before: list[str], sentences: list[dict], lang: str = "en", terms: dict[int, dict[str, str]] | None = None,
+) -> tuple[list[dict], dict, int]:
+    """terms: từ người dùng quy định, theo id của câu có chứa chúng."""
+    terms = terms or {}
     name = LANGUAGES[lang]
     parts = [f"Translate {name} video subtitles into Vietnamese for a voice-over.\n" + STYLES[style]]
     if lang != "en":
@@ -57,10 +65,12 @@ def build(kind: str, style: str, before: list[str], sentences: list[dict], lang:
         parts.append("Previous subtitles, for context only:\n" + json.dumps(before, ensure_ascii=False))
     parts.append(
         "Return one JSON object with the same keys. Each value is the Vietnamese translation of that key only, "
-        'no longer than "max" characters.'
+        'no longer than "max" characters.' + (TERMS if terms else "")
     )
     limits = {str(s["id"]): max(12, round(s["ms"] / MS_PER_CHAR * SPEED_UP)) for s in sentences}
     data = {str(s["id"]): {lang: s["text"], "max": limits[str(s["id"])]} for s in sentences}
+    for key, wanted in terms.items():
+        data[str(key)]["terms"] = wanted
     parts.append(json.dumps(data, ensure_ascii=False, indent=0))
     schema = {
         "type": "object",
@@ -69,6 +79,7 @@ def build(kind: str, style: str, before: list[str], sentences: list[dict], lang:
         "additionalProperties": False,
     }
     max_tokens = sum(max(len(s["text"]) + 2 * len(DENSE.findall(s["text"])), 20) + 20 for s in sentences)
+    max_tokens += sum(len(target) for wanted in terms.values() for target in wanted.values())
     return [{"role": "user", "content": "\n\n".join(parts)}], schema, max_tokens
 
 
